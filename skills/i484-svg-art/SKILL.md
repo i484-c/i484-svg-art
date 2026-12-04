@@ -1,0 +1,92 @@
+---
+name: i484-svg-art
+description: Generate editorial-quality, stroke-free geometric SVG art (mid-century / risograph two-tone flat planes) that works both standalone and theme-reactive via CSS variables, verified with structural lint and Playwright visual QA. Use for slide visuals, website hero illustrations, OGP/article covers, README banners, app empty states, or distilling reference landscape/architecture photos into clean vector art.
+---
+
+# i484-svg-art
+
+輪郭線に頼らない面構成と 2〜3 トーンの陰影、限定 5〜6 色の調和パレットで、**AI-slop を排したエディトリアル品質の純 SVG アート** を安定出力するためのスキルです。
+
+出力される `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、単独（`<img>` / OGP / PDF / デザインツール）でもインライン `<svg>`（親の CSS 変数に追従）でも破綻なく動作します。
+
+---
+
+## 得意・不得意の判断ゲート（着手前に必ず確認）
+
+このスタイルには明確な得意領域と限界があります。制作前に必ず判定してください：
+
+- **得意（Sweet Spot）**：
+  - 都市スカイライン、橋、建築、塔、灯台、孤立した自然ランドマーク（岩山・山並み）、抽象建築・幾何学オブジェ
+  - 広い空・余白（画面の 30% 以上）と、明確なシルエットが映える構図
+- **不得意（別手段または大胆な再構成を推奨）**：
+  - 人物・動物・写実的な表現、複雑な有機的テクスチャ（石積み・葉の群れ）が魅力の本体になっている題材
+  - 同色の建物が画面 80% 以上を埋め尽くす望遠・超密集風景
+- **苦手題材が来た場合の振る舞い**：
+  1. 象徴モチーフ 3〜4 点へ大胆に引き算し、広い空や水平線の抜けを作る **再構成（Distillation）案** を提案・実行する
+  2. 写実や人物が必須なら無理に SVG 化せず、画像生成や写真素材の利用を案内する
+
+---
+
+## 制作ワークフロー（5 ステップ）
+
+### Step 1: 要件・プリセット・構図設計
+着手前に以下を確定します：
+1. **出力先とサイズプリセット**（[references/token-contract.md](references/token-contract.md)）：
+   - `16:9`（`1280×720`：スライド／Web ヒーロー）
+   - `ogp`（`1200×630`：記事アイキャッチ／OGP）
+   - `banner`（`1280×400`：README／セクション帯）
+   - `square`（`800×800`：アプリ空状態／カード）
+   - またはカスタム `viewBox`
+2. **スタイルとパレット**：
+   - v1 標準スタイルは `editorial-geo`（[references/styles/editorial-geo.md](references/styles/editorial-geo.md)）
+   - 標準 4 パレット（`warm-ivory` / `deep-teal` / `pale-pink` / `slate-blue`）または呼び出し側の配色トークン（[references/palettes.md](references/palettes.md)）
+3. **着地パターンの選定**：
+   - すべての絵に水面反射を入れない。題材に応じて「大地の段丘」「段々建築」「海面への落ち影」「水面リフレクション」から自然な着地を選ぶ。
+
+### Step 2: 参照画像からの変換（Reference-to-SVG モード、画像がある場合）
+元写真・参考画像が与えられた場合は、そのままトレースせず以下の 4 段階で抽象化します：
+1. **空間比率と地平線の抽出**：空の比率・主役の位置・水平線を決める（密集写真の場合は上部・片側を大胆に削って 30% 以上の抜けを作る）。
+2. **細部の徹底的な引き算**：電線・人物・雑多な小窓・壁の汚れ・細かい葉をすべて捨て、象徴シルエット 3〜5 塊に絞る。
+3. **光源方向の統一と 2 トーン分割**：右または左のどちらか一方に光源を固定し、すべての立体を「明面＋影面」に分割する。
+4. **トークン再マッピング**：元の色数を 5〜6 色のセマンティックトークン（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）へ割り当てる。
+
+### Step 3: マスター SVG の執筆
+[references/styles/editorial-geo.md](references/styles/editorial-geo.md) と [references/token-contract.md](references/token-contract.md) に従い、純粋な `.svg` を記述します：
+- `<rect>`, `<polygon>`, `<circle>`, 単純円弧・ベジェの `<path>`, `<clipPath>`, `<mask>`, `<use>` のみで構成する。
+- すべての `var(--art-*, #HEX)` にフォールバック HEX を埋め込み、ID には作品固有のプレフィックス（例：`sky-`, `arch-`）を付ける。
+- 紙グレイン（`<feTurbulence>`）は `.art-grain` クラスでオプトイン層にし、`@media print { .art-grain { display: none; } }` を必ず含める。
+
+### Step 4: 構造リント＋Playwright 視覚 QA ループ（必須）
+生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します：
+
+```bash
+# 1. 構造リント（viewBox, フォールバックHEX, ID整合, 禁止stroke, 印刷安全）
+node scripts/lint-svg.mjs path/to/art.svg
+
+# 2. Playwright で 4 パレット比較シート・320px サムネ・@media print をレンダリング
+node scripts/render-qa.mjs --out .qa-output path/to/art.svg
+
+# 参照写真がある場合は元写真＋3パレット比較シートを出力
+node scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg path/to/art.svg
+```
+
+生成された `*-sheet.png` と `thumbnails-check.png` を必ず目視確認し、以下を 1 つでも満たさない場合は修正→再レンダリングを行います：
+- 座標ズレ、曲線やアーチ開口部の 1〜2px の隙間、浮いたパーツがないか
+- 丸玉の低木や均等な棒の羅列など、チープなクリップアート記号になっていないか
+- 明背景・暗背景の両パレットで主役が背景に溶けず、320px サムネ縮小でも 0.5 秒で構造が読めるか
+
+### Step 5: 配布形態に応じた書き出し（必要時）
+- **インライン `<svg>` / モダン Web**：マスター SVG をそのまま使用（親の `--art-*` 変数に追従、`<img>` でもフォールバック色で完結）
+- **特定パレットの焼き込み / デザインツール・印刷配布 / ID 衝突回避**：
+
+```bash
+node scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
+```
+
+---
+
+## 参照ドキュメント（段階的に読み込む）
+
+- v1 スタイル造形文法・AI-slop 禁止リスト：[references/styles/editorial-geo.md](references/styles/editorial-geo.md)
+- CSS 変数契約・影色互換・プリセット・印刷安全：[references/token-contract.md](references/token-contract.md)
+- 標準 4 パレット定義と配色カスタマイズ：[references/palettes.md](references/palettes.md)

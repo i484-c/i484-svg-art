@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Editorial geometric layered mountain landscape with lighthouse pavilion and lake reflection">
+  <defs>
+    <style>
+      @supports (color: color-mix(in oklch, red, black)) {
+        .lnd-root {
+          --art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
+          --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
+          --art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 16%);
+          --art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 15%);
+          --art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 16%);
+          --art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 18%);
+        }
+      }
+      .art-grain {
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      @media print {
+        .art-grain { display: none; }
+      }
+    </style>
+
+    <clipPath id="lnd-water-clip">
+      <rect x="0" y="520" width="1280" height="200" />
+    </clipPath>
+
+    <linearGradient id="lnd-reflect-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+      <stop offset="60%" stop-color="#ffffff" stop-opacity="0.42" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12" />
+    </linearGradient>
+
+    <mask id="lnd-reflect-mask">
+      <rect x="0" y="520" width="1280" height="200" fill="url(#lnd-reflect-fade)" />
+    </mask>
+
+    <filter id="lnd-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+
+    <!-- Reusable mountain & pavilion scene for lake reflection -->
+    <g id="lnd-scene">
+      <!-- Distant sun disk (warm accent so it reads cleanly on both light & dark skies) -->
+      <circle cx="940" cy="214" r="76" fill="var(--art-3, #E2AE55)" />
+      <path d="M 940,138 A 76,76 0 0 0 940,290 A 56,76 0 0 1 940,138 Z" fill="var(--art-3-shade, #C48F39)" opacity="0.35" />
+
+      <!-- Layer 1: Far mountain range (2-tone faceted ridges, light from right) -->
+      <!-- Left distant peak -->
+      <polygon points="40,520 264,256 264,520" fill="var(--art-4-shade, #6E8D9E)" />
+      <polygon points="264,256 540,520 264,520" fill="var(--art-4, #8EAAB9)" />
+      <!-- Center-left tall pink ridge -->
+      <polygon points="310,520 568,188 568,520" fill="var(--art-1-shade, #CE7E97)" />
+      <polygon points="568,188 860,520 568,520" fill="var(--art-1, #E99DB4)" />
+      <!-- Far right soft peak -->
+      <polygon points="790,520 1054,288 1054,520" fill="var(--art-4-shade, #6E8D9E)" />
+      <polygon points="1054,288 1280,478 1280,520 1054,520" fill="var(--art-4, #8EAAB9)" />
+
+      <!-- Layer 2: Mid-ground warm hills -->
+      <!-- Left mustard ridge -->
+      <polygon points="0,390 198,322 198,520 0,520" fill="var(--art-3-shade, #C48F39)" />
+      <polygon points="198,322 468,520 198,520" fill="var(--art-3, #E2AE55)" />
+
+      <!-- Right terracotta mountain -->
+      <polygon points="640,520 896,312 896,520" fill="var(--art-2-shade, #B94D35)" />
+      <polygon points="896,312 1170,520 896,520" fill="var(--art-2, #DA684E)" />
+
+      <!-- Layer 3: Mid-foreground teal headland + architectural pavilion -->
+      <path d="M 380,520 Q 520,420 740,446 L 860,520 Z" fill="var(--art-5, #46877B)" />
+      <path d="M 380,520 Q 510,432 620,448 L 590,520 Z" fill="var(--art-5-shade, #316A60)" />
+
+      <!-- Minimalist white coastal pavilion / lighthouse on the headland -->
+      <g>
+        <!-- Tower body (2-tone) -->
+        <rect x="614" y="348" width="22" height="110" fill="var(--art-light-shade, #E1DAD0)" />
+        <rect x="636" y="348" width="26" height="110" fill="var(--art-light, #FAF7F2)" />
+        <!-- Lantern cap -->
+        <rect x="622" y="330" width="14" height="18" fill="var(--art-2-shade, #B94D35)" />
+        <rect x="636" y="330" width="16" height="18" fill="var(--art-2, #DA684E)" />
+        <polygon points="618,330 636,312 636,330" fill="var(--art-light-shade, #E1DAD0)" />
+        <polygon points="636,312 656,330 636,330" fill="var(--art-light, #FAF7F2)" />
+        <!-- Attached low wing with clean arch cutout -->
+        <rect x="662" y="408" width="66" height="50" fill="var(--art-light, #FAF7F2)" />
+        <rect x="662" y="400" width="66" height="8" fill="var(--art-3, #E2AE55)" />
+        <path d="M 684,458 L 684,432 A 12,12 0 0 1 708,432 L 708,458 Z" fill="var(--art-5-shade, #316A60)" />
+      </g>
+
+      <!-- Architectural aqueduct / low pier along shoreline -->
+      <rect x="220" y="502" width="520" height="10" fill="var(--art-light, #FAF7F2)" />
+      <rect x="220" y="512" width="520" height="8" fill="var(--art-light-shade, #E1DAD0)" />
+    </g>
+  </defs>
+
+  <g class="lnd-root">
+    <!-- 1. Sky -->
+    <rect width="1280" height="720" fill="var(--art-bg, #F2ECE6)" />
+
+    <!-- 2. Mountains & Pavilion -->
+    <use href="#lnd-scene" />
+
+    <!-- 3. Lake & Reflection -->
+    <g clip-path="url(#lnd-water-clip)">
+      <rect x="0" y="520" width="1280" height="200" fill="var(--art-bg, #F2ECE6)" />
+      <rect x="0" y="520" width="1280" height="200" fill="var(--art-4, #8EAAB9)" opacity="0.16" />
+      <g mask="url(#lnd-reflect-mask)">
+        <use href="#lnd-scene" transform="translate(0, 780) scale(1, -0.5)" />
+      </g>
+      <!-- Water shimmer line -->
+      <rect x="902" y="556" width="76" height="8" rx="4" fill="var(--art-light, #FAF7F2)" opacity="0.65" />
+      <rect x="916" y="576" width="48" height="6" rx="3" fill="var(--art-light, #FAF7F2)" opacity="0.45" />
+      <rect x="0" y="520" width="1280" height="5" fill="var(--art-5-shade, #316A60)" opacity="0.2" />
+    </g>
+
+    <!-- 4. Foreground framing headlands & geometric cypress trees -->
+    <!-- Left headland + 2-tone cypress silhouettes -->
+    <g>
+      <polygon points="0,486 196,520 264,552 0,584" fill="var(--art-5-shade, #316A60)" />
+      <polygon points="0,520 230,544 172,580 0,602" fill="var(--art-5, #46877B)" />
+      <!-- Cypress 1 -->
+      <path d="M 76,516 L 76,396 Q 60,446 60,492 Q 60,516 76,516 Z" fill="var(--art-5-shade, #316A60)" />
+      <path d="M 76,516 L 76,396 Q 92,446 92,492 Q 92,516 76,516 Z" fill="var(--art-5, #46877B)" />
+      <!-- Cypress 2 -->
+      <path d="M 122,524 L 122,430 Q 108,468 108,504 Q 108,524 122,524 Z" fill="var(--art-5-shade, #316A60)" />
+      <path d="M 122,524 L 122,430 Q 136,468 136,504 Q 136,524 122,524 Z" fill="var(--art-5, #46877B)" />
+      <!-- Warm accent path -->
+      <polygon points="0,564 134,552 110,568 0,580" fill="var(--art-3, #E2AE55)" />
+    </g>
+
+    <!-- Right foreground terrace -->
+    <g>
+      <polygon points="1050,520 1280,474 1280,574 1110,554" fill="var(--art-5, #46877B)" />
+      <polygon points="1050,520 1180,536 1280,562 1280,598 1118,568" fill="var(--art-5-shade, #316A60)" />
+      <polygon points="1140,568 1280,596 1280,612 1172,586" fill="var(--art-3, #E2AE55)" />
+    </g>
+
+    <!-- 5. Opt-in subtle paper grain -->
+    <rect class="art-grain" width="1280" height="720" filter="url(#lnd-grain)" />
+  </g>
+</svg>

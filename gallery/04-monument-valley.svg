@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Editorial geometric poster-style abstraction of Monument Valley sandstone buttes and desert ridges">
+  <defs>
+    <style>
+      @supports (color: color-mix(in oklch, red, black)) {
+        .mv-root {
+          --art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
+          --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
+          --art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 22%);
+          --art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 16%);
+          --art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 16%);
+          --art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 18%);
+        }
+      }
+      .art-grain {
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      @media print {
+        .art-grain { display: none; }
+      }
+    </style>
+
+    <linearGradient id="mv-sky-haze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.32" />
+    </linearGradient>
+
+    <filter id="mv-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+  </defs>
+
+  <g class="mv-root">
+    <!-- 1. Expansive open desert sky with subtle horizon atmospheric gradient -->
+    <rect width="1280" height="540" fill="var(--art-bg, #F2ECE6)" />
+    <rect x="0" y="250" width="1280" height="260" fill="url(#mv-sky-haze)" />
+
+    <!-- 2. Far horizon desert basin & distant twin spires (soft atmospheric silhouettes) -->
+    <g>
+      <!-- Far basin floor -->
+      <rect x="0" y="470" width="1280" height="190" fill="var(--art-3, #E2AE55)" opacity="0.45" />
+      <rect x="0" y="470" width="1280" height="62" fill="var(--art-1, #E99DB4)" opacity="0.36" />
+
+      <!-- Distant slender spire (center-right) -->
+      <polygon points="694,474 724,432 730,382 738,382 744,428 796,460 806,474" fill="var(--art-1, #E99DB4)" />
+      <polygon points="694,474 724,432 730,382 734,382 733,434 718,474" fill="var(--art-1-shade, #CE7E97)" />
+
+      <!-- Distant iconic twin spires (right background, sharp angular silhouette) -->
+      <!-- Talus apron -->
+      <polygon points="846,496 908,430 1002,430 1094,484 1110,504 834,504" fill="var(--art-1, #E99DB4)" />
+      <polygon points="846,496 908,430 946,430 918,504 834,504" fill="var(--art-1-shade, #CE7E97)" />
+      <!-- Left twin tower -->
+      <polygon points="914,432 916,354 934,350 939,356 942,432" fill="var(--art-1, #E99DB4)" />
+      <polygon points="914,432 916,354 926,352 925,432" fill="var(--art-1-shade, #CE7E97)" />
+      <!-- Right twin tower (notched crown) -->
+      <polygon points="950,432 952,374 966,370 970,384 982,366 996,368 1000,432" fill="var(--art-1, #E99DB4)" />
+      <polygon points="950,432 952,374 964,371 964,432" fill="var(--art-1-shade, #CE7E97)" />
+
+      <!-- Far horizontal valley mesas -->
+      <polygon points="736,488 1220,478 1244,516 736,516" fill="var(--art-1-shade, #CE7E97)" opacity="0.45" />
+    </g>
+
+    <!-- 3. Hero Monument Butte (sculpted multi-faceted sandstone architecture, light from upper-right) -->
+    <g>
+      <!-- Small flanking sandstone needle peeking on left -->
+      <polygon points="164,424 174,352 182,356 188,424" fill="var(--art-2-shade, #B94D35)" />
+
+      <!-- Broad triangular talus skirt (faceted 2-tone slope) -->
+      <polygon points="0,532 178,412 668,412 910,570 0,570" fill="var(--art-2, #DA684E)" />
+      <!-- Left shaded talus plane -->
+      <polygon points="0,532 178,412 418,412 316,570 0,570" fill="var(--art-2-shade, #B94D35)" opacity="0.34" />
+      <!-- Right sunlit warm talus highlight plane -->
+      <polygon points="484,412 668,412 910,570 598,570" fill="var(--art-3, #E2AE55)" opacity="0.28" />
+      <!-- Sharp diagonal eroded gully shadows across talus (organic angular facets, not flat stripes) -->
+      <polygon points="108,458 296,448 394,458 698,452 742,472 372,474 86,472" fill="var(--art-2-shade, #B94D35)" opacity="0.42" />
+      <polygon points="34,504 264,496 472,508 776,500 830,522 456,526 14,520" fill="var(--art-2-shade, #B94D35)" opacity="0.48" />
+
+      <!-- Main cliff massing (crisp faceted silhouette matching photo's iconic crown) -->
+      <polygon points="180,414 196,262 232,238 292,216 330,198 522,188 546,204 596,226 634,254 668,414" fill="var(--art-2, #DA684E)" />
+
+      <!-- Sunlit upper caprock & right shoulder facets -->
+      <polygon points="330,198 522,188 544,202 312,212" fill="var(--art-3, #E2AE55)" opacity="0.72" />
+      <polygon points="522,188 596,226 634,254 668,414 574,414 554,254 510,220" fill="var(--art-3, #E2AE55)" opacity="0.24" />
+
+      <!-- Sculpted angular shadow planes (deep vertical canyons & overhangs, zero repetitive bars) -->
+      <!-- Caprock overhang shadow lip -->
+      <polygon points="222,244 354,228 538,224 614,240 598,252 522,238 344,242 208,258" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Left sheer shadow face -->
+      <polygon points="180,414 196,262 238,252 252,296 226,336 236,414" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Major left-center sculpted chasm (organic angular contour) -->
+      <polygon points="274,414 282,312 308,274 344,254 334,328 318,354 312,414" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Deep central recessed alcove shadow (iconic dark pocket in photo) -->
+      <polygon points="376,414 388,284 428,272 444,296 416,322 404,372 396,414" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Right-center angular buttress shadow -->
+      <polygon points="516,414 528,268 552,254 544,326 534,356 542,414" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Right-edge overhang cliff shadow -->
+      <polygon points="592,356 596,258 624,264 636,304 612,298 606,356" fill="var(--art-2-shade, #B94D35)" />
+      <!-- Warm sunlit rib facets catching direct sunlight -->
+      <polygon points="444,414 452,262 518,256 510,414" fill="var(--art-3, #E2AE55)" opacity="0.22" />
+      <polygon points="344,414 352,258 384,260 374,414" fill="var(--art-3, #E2AE55)" opacity="0.18" />
+    </g>
+
+    <!-- 4. Foreground right sandstone outcrop & sweeping desert ridges (bold angular geometry, zero clip-art circles) -->
+    <g>
+      <!-- Right-side rugged sandstone outcrop -->
+      <polygon points="996,534 1020,452 1090,452 1124,484 1206,474 1230,432 1280,444 1280,610 924,590" fill="var(--art-2, #DA684E)" />
+      <!-- Angular shadow facets on right outcrop -->
+      <polygon points="996,534 1020,452 1062,452 1044,488 1066,506 1042,534" fill="var(--art-2-shade, #B94D35)" />
+      <polygon points="1014,474 1106,470 1114,482 1008,486" fill="var(--art-2-shade, #B94D35)" opacity="0.7" />
+      <polygon points="1206,474 1230,432 1252,438 1238,496" fill="var(--art-2-shade, #B94D35)" />
+
+      <!-- Mid-ground golden desert ridge sweeping left from outcrop -->
+      <polygon points="704,578 864,524 1084,538 1280,584 1280,656 704,656" fill="var(--art-3, #E2AE55)" />
+      <polygon points="864,524 1084,538 1064,554 846,536" fill="var(--art-2-shade, #B94D35)" />
+
+      <!-- Sweeping foreground ridge 1 (warm sunlit ochre) -->
+      <polygon points="0,564 316,548 644,578 1026,608 1280,632 1280,720 0,720" fill="var(--art-3, #E2AE55)" />
+      <!-- Sharp cast shadow face under ridge 1 -->
+      <polygon points="0,564 316,548 644,578 1026,608 1280,632 1280,654 1004,626 626,594 304,564 0,580" fill="var(--art-2-shade, #B94D35)" opacity="0.58" />
+
+      <!-- Sweeping foreground ridge 2 (deeper ochre & terraced rock shelves) -->
+      <polygon points="0,632 426,612 832,654 1280,676 1280,720 0,720" fill="var(--art-3-shade, #C48F39)" />
+      <polygon points="0,654 456,642 868,678 1280,694 1280,720 0,720" fill="var(--art-3, #E2AE55)" />
+
+      <!-- Sharp architectural rock ledge shadows in lower foreground -->
+      <polygon points="348,666 566,658 538,684 318,686" fill="var(--art-2-shade, #B94D35)" opacity="0.68" />
+      <polygon points="0,686 218,674 188,696 0,704" fill="var(--art-2-shade, #B94D35)" opacity="0.55" />
+      <polygon points="992,642 1280,664 1280,686 1028,662" fill="var(--art-2-shade, #B94D35)" opacity="0.68" />
+    </g>
+
+    <!-- 5. Opt-in subtle paper grain -->
+    <rect class="art-grain" width="1280" height="720" filter="url(#mv-grain)" />
+  </g>
+</svg>

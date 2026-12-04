@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Editorial geometric city skyline with arch bridge and water reflection">
+  <defs>
+    <style>
+      @supports (color: color-mix(in oklch, red, black)) {
+        .sky-root {
+          --art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
+          --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
+          --art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 16%);
+          --art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 15%);
+          --art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 16%);
+          --art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 18%);
+        }
+      }
+      .art-grain {
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      @media print {
+        .art-grain { display: none; }
+      }
+    </style>
+
+    <clipPath id="sky-water-clip">
+      <rect x="0" y="540" width="1280" height="180" />
+    </clipPath>
+
+    <linearGradient id="sky-reflect-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.46" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.18" />
+    </linearGradient>
+
+    <mask id="sky-reflect-mask">
+      <rect x="0" y="540" width="1280" height="180" fill="url(#sky-reflect-fade)" />
+    </mask>
+
+    <filter id="sky-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" result="noise" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+
+    <!-- Reusable skyline silhouette group for clean water reflection -->
+    <g id="sky-city">
+      <!-- Far-left slender broadcast tower -->
+      <g>
+        <polygon points="84,218 88,218 90,340 82,340" fill="var(--art-4-shade, #6E8D9E)" />
+        <polygon points="86,218 89,218 91,340 86,340" fill="var(--art-4, #8EAAB9)" />
+        <rect x="75" y="340" width="22" height="10" rx="2" fill="var(--art-4-shade, #6E8D9E)" />
+        <rect x="85" y="340" width="12" height="10" rx="2" fill="var(--art-light, #FAF7F2)" />
+        <polygon points="80,350 92,350 96,422 76,422" fill="var(--art-4-shade, #6E8D9E)" />
+        <polygon points="86,350 92,350 96,422 86,422" fill="var(--art-4, #8EAAB9)" />
+        <rect x="70" y="422" width="32" height="12" rx="3" fill="var(--art-4-shade, #6E8D9E)" />
+        <rect x="86" y="422" width="16" height="12" rx="2" fill="var(--art-light, #FAF7F2)" />
+        <polygon points="78,434 94,434 104,540 68,540" fill="var(--art-4-shade, #6E8D9E)" />
+        <polygon points="86,434 94,434 104,540 86,540" fill="var(--art-4, #8EAAB9)" />
+      </g>
+
+      <!-- Left cluster (low & mid-rise, 2-tone faces: left=shade, right=light) -->
+      <!-- Pink low block -->
+      <rect x="18" y="476" width="38" height="64" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="56" y="476" width="44" height="64" fill="var(--art-1, #E99DB4)" />
+
+      <!-- Teal mid-rise behind -->
+      <rect x="136" y="388" width="28" height="152" fill="var(--art-5-shade, #316A60)" />
+      <rect x="164" y="388" width="42" height="152" fill="var(--art-5, #46877B)" />
+
+      <!-- Blue low foreground block -->
+      <rect x="108" y="444" width="34" height="96" fill="var(--art-4-shade, #6E8D9E)" />
+      <rect x="142" y="444" width="52" height="96" fill="var(--art-4, #8EAAB9)" />
+
+      <!-- Light cream narrow tower -->
+      <rect x="206" y="372" width="24" height="168" fill="var(--art-light-shade, #E1DAD0)" />
+      <rect x="230" y="372" width="40" height="168" fill="var(--art-light, #FAF7F2)" />
+
+      <!-- Teal slim spire behind -->
+      <rect x="256" y="346" width="18" height="194" fill="var(--art-5-shade, #316A60)" />
+      <rect x="274" y="346" width="28" height="194" fill="var(--art-5, #46877B)" />
+
+      <!-- Mustard mid block -->
+      <rect x="292" y="408" width="28" height="132" fill="var(--art-3-shade, #C48F39)" />
+      <rect x="320" y="408" width="46" height="132" fill="var(--art-3, #E2AE55)" />
+
+      <!-- Central-left hero stepped skyscraper (pink + cream + slate + terracotta) -->
+      <!-- Tallest hero stepped pink tower -->
+      <rect x="448" y="148" width="3" height="28" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="424" y="176" width="22" height="44" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="446" y="176" width="32" height="44" fill="var(--art-1, #E99DB4)" />
+      <rect x="404" y="218" width="42" height="322" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="446" y="218" width="56" height="322" fill="var(--art-1, #E99DB4)" />
+
+      <!-- Slate blue mid-tall tower overlapping left of hero -->
+      <rect x="366" y="318" width="30" height="222" fill="var(--art-4-shade, #6E8D9E)" />
+      <rect x="396" y="318" width="46" height="222" fill="var(--art-4, #8EAAB9)" />
+
+      <!-- Cream front stepped slab -->
+      <rect x="396" y="348" width="18" height="192" fill="var(--art-light-shade, #E1DAD0)" />
+      <rect x="414" y="348" width="46" height="192" fill="var(--art-light, #FAF7F2)" />
+
+      <!-- Terracotta hero twin block to the right -->
+      <polygon points="482,294 504,280 504,540 482,540" fill="var(--art-2-shade, #B94D35)" />
+      <polygon points="504,280 554,294 554,540 504,540" fill="var(--art-2, #DA684E)" />
+      <rect x="466" y="330" width="24" height="210" fill="var(--art-2-shade, #B94D35)" />
+      <rect x="490" y="330" width="34" height="210" fill="var(--art-2, #DA684E)" />
+
+      <!-- Central-right mid-rise rhythm (behind bridge arch) -->
+      <!-- Teal chamfered building -->
+      <polygon points="586,374 606,356 616,356 616,540 586,540" fill="var(--art-5-shade, #316A60)" />
+      <polygon points="616,356 644,356 654,374 654,540 616,540" fill="var(--art-5, #46877B)" />
+
+      <!-- Tall rounded/chamfered slate-light tower -->
+      <polygon points="642,324 662,304 676,304 676,540 642,540" fill="var(--art-4-shade, #6E8D9E)" />
+      <polygon points="676,304 714,304 726,324 726,540 676,540" fill="var(--art-light, #FAF7F2)" />
+
+      <!-- Mustard block -->
+      <polygon points="758,366 774,352 786,352 786,540 758,540" fill="var(--art-3-shade, #C48F39)" />
+      <polygon points="786,352 824,352 834,366 834,540 786,540" fill="var(--art-3, #E2AE55)" />
+
+      <!-- Pink slender mid tower -->
+      <rect x="854" y="392" width="22" height="148" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="876" y="392" width="38" height="148" fill="var(--art-1, #E99DB4)" />
+
+      <!-- Right-side secondary tall peak (asymmetric twin-peak skyline) -->
+      <!-- Light cream tall slab behind -->
+      <rect x="920" y="316" width="26" height="224" fill="var(--art-light-shade, #E1DAD0)" />
+      <rect x="946" y="316" width="48" height="224" fill="var(--art-light, #FAF7F2)" />
+
+      <!-- Terracotta low accent -->
+      <rect x="954" y="458" width="24" height="82" fill="var(--art-2-shade, #B94D35)" />
+      <rect x="978" y="458" width="40" height="82" fill="var(--art-2, #DA684E)" />
+
+      <!-- Tall pink-and-cream right skyscraper -->
+      <rect x="1032" y="198" width="36" height="342" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="1068" y="198" width="42" height="342" fill="var(--art-light, #FAF7F2)" />
+      <rect x="1050" y="178" width="40" height="20" fill="var(--art-1, #E99DB4)" />
+
+      <!-- Right pink secondary wing -->
+      <rect x="1116" y="266" width="24" height="274" fill="var(--art-1-shade, #CE7E97)" />
+      <rect x="1140" y="266" width="40" height="274" fill="var(--art-1, #E99DB4)" />
+
+      <!-- Right foreground mustard & slate blocks -->
+      <rect x="1008" y="404" width="28" height="136" fill="var(--art-3-shade, #C48F39)" />
+      <rect x="1036" y="404" width="52" height="136" fill="var(--art-3, #E2AE55)" />
+
+      <polygon points="1088,368 1104,354 1120,354 1120,540 1088,540" fill="var(--art-4-shade, #6E8D9E)" />
+      <polygon points="1120,354 1168,354 1178,368 1178,540 1120,540" fill="var(--art-4, #8EAAB9)" />
+
+      <rect x="1192" y="430" width="34" height="110" fill="var(--art-3-shade, #C48F39)" />
+      <rect x="1226" y="430" width="54" height="110" fill="var(--art-3, #E2AE55)" />
+    </g>
+  </defs>
+
+  <g class="sky-root">
+    <!-- 1. Sky background -->
+    <rect width="1280" height="720" fill="var(--art-bg, #F2ECE6)" />
+
+    <!-- 2. City skyline -->
+    <use href="#sky-city" />
+
+    <!-- 3. Water surface & abstracted vertical reflection -->
+    <g clip-path="url(#sky-water-clip)">
+      <rect x="0" y="540" width="1280" height="180" fill="var(--art-bg, #F2ECE6)" />
+      <!-- Subtle water tint band -->
+      <rect x="0" y="540" width="1280" height="180" fill="var(--art-4, #8EAAB9)" opacity="0.14" />
+      <!-- Inverted, vertically compressed city reflection -->
+      <g mask="url(#sky-reflect-mask)">
+        <use href="#sky-city" transform="translate(0, 810) scale(1, -0.5)" />
+      </g>
+      <!-- Calm horizontal water sheen bars -->
+      <rect x="0" y="540" width="1280" height="6" fill="var(--art-5-shade, #316A60)" opacity="0.18" />
+    </g>
+
+    <!-- 4. Crisp white arch bridge (horizontal anchor) -->
+    <g>
+      <!-- Vertical suspension cables (exact parabolic arch height, anchored inside arch band) -->
+      <g stroke="var(--art-light, #FAF7F2)" stroke-width="2" opacity="0.88">
+        <line x1="510" y1="454" x2="510" y2="516" />
+        <line x1="546" y1="437" x2="546" y2="516" />
+        <line x1="582" y1="424" x2="582" y2="516" />
+        <line x1="618" y1="415" x2="618" y2="516" />
+        <line x1="654" y1="410" x2="654" y2="516" />
+        <line x1="690" y1="408" x2="690" y2="516" />
+        <line x1="726" y1="410" x2="726" y2="516" />
+        <line x1="762" y1="415" x2="762" y2="516" />
+        <line x1="798" y1="424" x2="798" y2="516" />
+        <line x1="834" y1="437" x2="834" y2="516" />
+        <line x1="870" y1="454" x2="870" y2="516" />
+      </g>
+
+      <!-- Bridge piers -->
+      <rect x="430" y="520" width="22" height="26" fill="var(--art-light-shade, #E1DAD0)" />
+      <rect x="442" y="520" width="12" height="26" fill="var(--art-light, #FAF7F2)" />
+      <rect x="928" y="520" width="22" height="26" fill="var(--art-light-shade, #E1DAD0)" />
+      <rect x="940" y="520" width="12" height="26" fill="var(--art-light, #FAF7F2)" />
+
+      <!-- Horizontal bridge deck (2-tone) -->
+      <rect x="218" y="512" width="1062" height="9" fill="var(--art-light, #FAF7F2)" />
+      <rect x="218" y="521" width="1062" height="6" fill="var(--art-light-shade, #E1DAD0)" />
+
+      <!-- Sculpted parabolic arch band (filled shape, no stroke) -->
+      <path d="M 380,544 Q 690,278 1000,544 L 982,544 Q 690,296 398,544 Z" fill="var(--art-light, #FAF7F2)" />
+      <path d="M 398,544 Q 690,296 982,544 L 976,544 Q 690,302 404,544 Z" fill="var(--art-light-shade, #E1DAD0)" />
+    </g>
+
+    <!-- 5. Foreground riverbanks & geometric foliage framing -->
+    <!-- Left bank -->
+    <g>
+      <path d="M 0,492 L 72,492 Q 112,492 138,530 L 180,540 L 0,540 Z" fill="var(--art-5, #46877B)" />
+      <path d="M 0,504 L 48,504 Q 78,504 96,540 L 0,540 Z" fill="var(--art-5-shade, #316A60)" />
+      <!-- Foreground embankment terrace -->
+      <polygon points="0,536 226,536 244,548 0,564" fill="var(--art-5-shade, #316A60)" />
+      <polygon points="0,564 196,554 176,574 0,588" fill="var(--art-5, #46877B)" />
+      <polygon points="0,554 148,546 148,554 0,562" fill="var(--art-3, #E2AE55)" />
+      <polygon points="0,588 124,578 0,636" fill="var(--art-4-shade, #6E8D9E)" opacity="0.55" />
+    </g>
+
+    <!-- Right bank -->
+    <g>
+      <circle cx="1172" cy="508" r="34" fill="var(--art-5-shade, #316A60)" />
+      <circle cx="1224" cy="496" r="46" fill="var(--art-5, #46877B)" />
+      <rect x="1126" y="520" width="154" height="22" fill="var(--art-5-shade, #316A60)" />
+      <polygon points="1076,540 1280,540 1280,574 1118,554" fill="var(--art-5, #46877B)" />
+      <polygon points="1132,554 1280,572 1280,588 1162,570" fill="var(--art-3, #E2AE55)" />
+      <polygon points="1162,570 1280,588 1280,648 1196,604" fill="var(--art-4-shade, #6E8D9E)" opacity="0.6" />
+    </g>
+
+    <!-- 6. Opt-in subtle paper grain (auto-disabled on @media print) -->
+    <rect class="art-grain" width="1280" height="720" filter="url(#sky-grain)" />
+  </g>
+</svg>

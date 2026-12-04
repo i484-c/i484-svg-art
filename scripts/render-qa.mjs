@@ -32,6 +32,7 @@ function parseArgs(argv) {
   const opts = {
     outDir: '.qa-output',
     photo: null,
+    single: false,
     palettes: PALETTE_KEYS,
     files: [],
   };
@@ -39,10 +40,45 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a === '--out' || a === '-o') opts.outDir = argv[++i];
     else if (a === '--photo') opts.photo = argv[++i];
+    else if (a === '--single') opts.single = true;
     else if (a === '--palettes') opts.palettes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
     else if (!a.startsWith('--')) opts.files.push(a);
   }
   return opts;
+}
+
+function buildSingleCompareHtml(svgSource, photoDataUrl = null) {
+  const panels = photoDataUrl
+    ? `<div class="panel"><img src="${photoDataUrl}" alt="Reference photo" /><span class="tag">SOURCE PHOTO</span></div>
+       <div class="panel">${svgSource}</div>`
+    : `<div class="panel single">${svgSource}</div>`;
+  const cols = photoDataUrl ? '1fr 1fr' : '1fr';
+  const width = photoDataUrl ? 1576 : 1280;
+  const height = photoDataUrl ? 440 : 720;
+
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #ffffff; padding: 12px; }
+  .grid { display: grid; grid-template-columns: ${cols}; gap: 12px; width: ${width}px; }
+  .panel { width: ${photoDataUrl ? 782 : 1280}px; height: ${height}px; overflow: hidden; position: relative; background: #eee; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .panel svg { display: block; width: 100%; height: 100%; }
+  .tag {
+    position: absolute; left: 12px; top: 12px;
+    background: rgba(20, 20, 20, 0.72); color: #fff;
+    font: 600 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+  <div class="grid">${panels}</div>
+</body>
+</html>`;
 }
 
 function buildFourPanelHtml(svgSource, palettes, photoDataUrl = null) {
@@ -139,13 +175,25 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 920 }, deviceScaleFactor: 1 });
 
-    // 1. 2x2 palette comparison (or source photo + 3 palettes)
+    // 1. 2x2 palette comparison (or 1:1 single comparison when --single is set)
     for (const entry of entries) {
-      await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, photoDataUrl), { waitUntil: 'load' });
-      await page.screenshot({
-        path: path.join(outDir, `${entry.name}-sheet.png`),
-        clip: { x: 0, y: 0, width: 1600, height: 916 },
-      });
+      if (opts.single) {
+        const vw = photoDataUrl ? 1600 : 1304;
+        const vh = photoDataUrl ? 464 : 744;
+        await page.setViewportSize({ width: vw, height: vh });
+        await page.setContent(buildSingleCompareHtml(entry.svg, photoDataUrl), { waitUntil: 'load' });
+        await page.screenshot({
+          path: path.join(outDir, `${entry.name}-sheet.png`),
+          clip: { x: 0, y: 0, width: vw, height: vh },
+        });
+      } else {
+        await page.setViewportSize({ width: 1600, height: 920 });
+        await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, photoDataUrl), { waitUntil: 'load' });
+        await page.screenshot({
+          path: path.join(outDir, `${entry.name}-sheet.png`),
+          clip: { x: 0, y: 0, width: 1600, height: 916 },
+        });
+      }
     }
 
     // 2. 320px thumbnail check

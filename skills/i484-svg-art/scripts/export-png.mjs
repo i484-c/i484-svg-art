@@ -4,6 +4,7 @@ import path from 'node:path';
 import { applyPalette, loadPaletteSpec, PALETTE_KEYS } from './lib/palettes.mjs';
 import { PRESETS, getPreset } from './lib/presets.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
+import { parseViewBox, stripGrainFromSvg } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -28,16 +29,6 @@ function parseArgs(argv) {
   return opts;
 }
 
-function parseViewBox(svgSource) {
-  const m = svgSource.match(/\bviewBox="\s*([0-9.-]+)\s+([0-9.-]+)\s+([0-9.]+)\s+([0-9.]+)\s*"/);
-  if (!m) return null;
-  return {
-    width: Math.round(parseFloat(m[3])),
-    height: Math.round(parseFloat(m[4])),
-    viewBox: `${m[1]} ${m[2]} ${m[3]} ${m[4]}`,
-  };
-}
-
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (!opts.inFile || !opts.outFile) {
@@ -52,7 +43,7 @@ async function main() {
   }
 
   let svg = fs.readFileSync(path.resolve(opts.inFile), 'utf8');
-  const vb = parseViewBox(svg);
+  const vb = parseViewBox(svg, null);
 
   let width = vb?.width ?? 1280;
   let height = vb?.height ?? 720;
@@ -70,9 +61,7 @@ async function main() {
   if (opts.palette) {
     svg = applyPalette(svg, loadPaletteSpec(opts.palette, fs), { bake: false, stripGrain: !opts.grain });
   } else if (!opts.grain) {
-    svg = svg
-      .replace(/\s*<rect[^>]*class="[^"]*art-grain[^"]*"[^>]*\/>\s*/g, '\n')
-      .replace(/\s*<filter[^>]*id="[^"]*grain[^"]*"[\s\S]*?<\/filter>\s*/g, '\n');
+    svg = stripGrainFromSvg(svg);
   }
 
   const styledSvg = svg.replace(

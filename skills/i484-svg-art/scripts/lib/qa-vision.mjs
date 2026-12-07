@@ -5,16 +5,11 @@
  * 3. Actually-adjacent color contrast warnings (boundary-length weighted OKLab deltaL)
  */
 
+import { extractTargetBgRgb } from './svg-utils.mjs';
+
 export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
   const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
-  const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
-  const targetBg = bgMatch
-    ? [
-        parseInt(bgMatch[1].slice(0, 2), 16),
-        parseInt(bgMatch[1].slice(2, 4), 16),
-        parseInt(bgMatch[1].slice(4, 6), 16),
-      ]
-    : null;
+  const targetBg = extractTargetBgRgb(svgSource);
   return page.evaluate(
     async ({ svgUrl, photoUrl, vbW, vbH, bg }) => {
       const loadImg = (src) =>
@@ -508,14 +503,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
  */
 export async function analyzeCraftAndAdjacency(page, svgSource, vb, minContrastL = 0.08) {
   const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
-  const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
-  const targetBg = bgMatch
-    ? [
-        parseInt(bgMatch[1].slice(0, 2), 16),
-        parseInt(bgMatch[1].slice(2, 4), 16),
-        parseInt(bgMatch[1].slice(4, 6), 16),
-      ]
-    : null;
+  const targetBg = extractTargetBgRgb(svgSource);
 
   return page.evaluate(
     async ({ url, w, h, bg, minDeltaL }) => {

@@ -1,3 +1,5 @@
+import { stripGrainFromSvg } from './svg-utils.mjs';
+
 export const DEFAULT_SHADE_RATIOS = {
   '--art-light': 0.12,
   '--art-1': 0.15,
@@ -334,15 +336,11 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
   }
 
   if (stripGrain) {
-    out = out
-      .replace(/\s*<rect[^>]*class="[^"]*art-grain[^"]*"[^>]*\/>\s*/g, '\n')
-      .replace(/\s*<filter[^>]*id="[^"]*grain[^"]*"[\s\S]*?<\/filter>\s*/g, '\n')
-      .replace(/\s*@media\s+print\s*\{\s*\.art-grain\s*\{[^}]*\}\s*\}/g, '')
-      .replace(/\s*\.art-grain\s*\{[^}]*\}/g, '');
+    out = stripGrainFromSvg(out);
+  } else {
+    // Remove empty <style> blocks left after bake
+    out = out.replace(/\s*<style>\s*<\/style>\s*/g, '\n');
   }
-
-  // Remove empty <style> blocks left after bake + stripGrain
-  out = out.replace(/\s*<style>\s*<\/style>\s*/g, '\n');
 
   return out;
 }

@@ -5,6 +5,7 @@ import { PALETTES, STANDARD_PALETTE_KEYS, applyPalette, extractShadeRatios, hexT
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 import { analyzeCraftAndAdjacency, analyzePhotoMatch } from './lib/qa-vision.mjs';
+import { extractTargetBgRgb, parseViewBox, photoToDataUrl, wrapSvgIframe, writeDataUrlPng } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -41,14 +42,6 @@ function parseArgs(argv) {
   return opts;
 }
 
-function parseViewBox(svgSource) {
-  const m = svgSource.match(/\bviewBox="\s*([0-9.-]+)\s+([0-9.-]+)\s+([0-9.]+)\s+([0-9.]+)\s*"/);
-  if (!m) return { width: 1280, height: 720, ratio: 16 / 9 };
-  const width = parseFloat(m[3]) || 1280;
-  const height = parseFloat(m[4]) || 720;
-  return { width, height, ratio: width / height };
-}
-
 function resolveSafeAreaRect(spec, w, h) {
   if (!spec) return null;
   if (spec === 'left') return { x: 0, y: 0, w: Math.round(w * 0.4), h };
@@ -63,16 +56,6 @@ function resolveSafeAreaRect(spec, w, h) {
   return isNormalized
     ? { x: Math.round(rx * w), y: Math.round(ry * h), w: Math.round(rw * w), h: Math.round(rh * h) }
     : { x: Math.round(rx), y: Math.round(ry), w: Math.round(rw), h: Math.round(rh) };
-}
-
-function escapeAttr(str) {
-  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-}
-
-function wrapSvgIframe(svgSource, { slice = false } = {}) {
-  const extra = slice ? ' preserveAspectRatio="xMidYMid slice"' : '';
-  const doc = `<!doctype html><html style="height:100%"><body style="margin:0;height:100%;overflow:hidden;background:transparent">${svgSource.replace(/<svg\b/, `<svg${extra} style="display:block;width:100%;height:100%"`)}</body></html>`;
-  return `<iframe sandbox="allow-same-origin" srcdoc="${escapeAttr(doc)}" style="border:0;display:block;width:100%;height:100%"></iframe>`;
 }
 
 function buildContextPreviewHtml(svgSource, name) {
@@ -277,14 +260,7 @@ async function computeCanvasMetrics(page, svgSource, vb, safeAreaSpec) {
   const sampleH = Math.max(60, Math.round(sampleW / vb.ratio));
   const safeRect = resolveSafeAreaRect(safeAreaSpec, sampleW, sampleH);
   const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
-  const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
-  const targetBg = bgMatch
-    ? [
-        parseInt(bgMatch[1].slice(0, 2), 16),
-        parseInt(bgMatch[1].slice(2, 4), 16),
-        parseInt(bgMatch[1].slice(4, 6), 16),
-      ]
-    : null;
+  const targetBg = extractTargetBgRgb(svgSource);
 
   return page.evaluate(
     async ({ url, w, h, bg, safe }) => {
@@ -391,13 +367,7 @@ async function main() {
   const outDir = path.resolve(opts.outDir);
   fs.mkdirSync(outDir, { recursive: true });
 
-  let photoDataUrl = null;
-  if (opts.photo) {
-    const photoPath = path.resolve(opts.photo);
-    const extName = path.extname(photoPath).toLowerCase();
-    const mime = extName === '.png' ? 'image/png' : extName === '.webp' ? 'image/webp' : 'image/jpeg';
-    photoDataUrl = `data:${mime};base64,${fs.readFileSync(photoPath).toString('base64')}`;
-  }
+  const photoDataUrl = opts.photo ? photoToDataUrl(opts.photo) : null;
 
   const entries = opts.files.map((file) => {
     const abs = path.resolve(file);
@@ -460,8 +430,7 @@ async function main() {
       if (photoDataUrl) {
         const pm = await analyzePhotoMatch(page, entry.svg, photoDataUrl, entry.vb);
         photoChecks.push({ name: entry.name, ...pm.metrics });
-        const b64 = pm.overlayPng.replace(/^data:image\/png;base64,/, '');
-        fs.writeFileSync(path.join(outDir, `${entry.name}-overlay.png`), Buffer.from(b64, 'base64'));
+        writeDataUrlPng(path.join(outDir, `${entry.name}-overlay.png`), pm.overlayPng);
       }
 
       const tc = await verifyParentThemeReactivity(page, entry.svg);

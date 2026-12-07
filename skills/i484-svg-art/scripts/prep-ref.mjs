@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getPreset, PRESETS } from './lib/presets.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
+import { parseViewBoxArg, photoToDataUrl, writeDataUrlPng } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -25,18 +26,6 @@ function parseArgs(argv) {
     else if (a === '--split') opts.split = true;
   }
   return opts;
-}
-
-function parseViewBoxArg(str) {
-  const m = str.trim().match(/^(\d+)\s*[x×,\s]\s*(\d+)$/i);
-  if (!m) throw new Error(`Invalid --viewbox "${str}". Expected WxH (e.g. 1280x720).`);
-  return { width: Number(m[1]), height: Number(m[2]) };
-}
-
-function photoToDataUrl(photoPath) {
-  const ext = path.extname(photoPath).toLowerCase();
-  const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
-  return `data:${mime};base64,${fs.readFileSync(photoPath).toString('base64')}`;
 }
 
 async function main() {
@@ -660,16 +649,11 @@ async function main() {
       { dataUrl: photoDataUrl, explicitTarget, fitMode: fit, kColors: opts.colors },
     );
 
-    const writeDataUrl = (dest, dataUrl) => {
-      const b64 = dataUrl.replace(/^data:image\/png;base64,/, '');
-      fs.writeFileSync(dest, Buffer.from(b64, 'base64'));
-    };
-
-    writeDataUrl(path.join(outDir, 'ref-guide-sheet.png'), result.sheetPng);
+    writeDataUrlPng(path.join(outDir, 'ref-guide-sheet.png'), result.sheetPng);
     if (opts.split) {
-      writeDataUrl(path.join(outDir, 'ref-grid.png'), result.gridPng);
-      writeDataUrl(path.join(outDir, 'ref-poster.png'), result.posterPng);
-      writeDataUrl(path.join(outDir, 'ref-edges.png'), result.edgePng);
+      writeDataUrlPng(path.join(outDir, 'ref-grid.png'), result.gridPng);
+      writeDataUrlPng(path.join(outDir, 'ref-poster.png'), result.posterPng);
+      writeDataUrlPng(path.join(outDir, 'ref-edges.png'), result.edgePng);
     }
     fs.writeFileSync(path.join(outDir, 'ref-guide.json'), JSON.stringify(result.guideJson, null, 2));
     fs.writeFileSync(path.join(outDir, 'ref-palette.json'), JSON.stringify(result.guideJson.suggestedPalette, null, 2));

@@ -3,23 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getPreset, PRESETS } from './lib/presets.mjs';
-
-function parseViewBox(svgSource) {
-  const m = svgSource.match(/\bviewBox="\s*([0-9.-]+)\s+([0-9.-]+)\s+([0-9.]+)\s+([0-9.]+)\s*"/);
-  if (!m) throw new Error('Source SVG is missing a valid viewBox attribute');
-  return {
-    x: parseFloat(m[1]),
-    y: parseFloat(m[2]),
-    width: parseFloat(m[3]),
-    height: parseFloat(m[4]),
-  };
-}
-
-function parseViewBoxArg(str) {
-  const m = str.trim().match(/^(\d+)\s*[x×,\s]\s*(\d+)$/i);
-  if (!m) throw new Error(`Invalid --viewbox "${str}". Expected WxH (e.g. 1200x630).`);
-  return { width: Number(m[1]), height: Number(m[2]) };
-}
+import { parseViewBox, parseViewBoxArg } from './lib/svg-utils.mjs';
 
 function parseFocus(str) {
   if (!str) return [0.5, 0.5];
@@ -45,7 +29,8 @@ const fmt = (n) => Number(n.toFixed(2));
  * without redrawing artwork geometry.
  */
 export function cropSvg(svgSource, { preset = null, viewbox = null, fit = 'cover', focus = [0.5, 0.5], rect = null } = {}) {
-  const srcVb = parseViewBox(svgSource);
+  const srcVb = parseViewBox(svgSource, null);
+  if (!srcVb) throw new Error('Source SVG is missing a valid viewBox attribute');
   const srcVbStr = `${srcVb.x} ${srcVb.y} ${srcVb.width} ${srcVb.height}`;
 
   let targetDim = { width: Math.round(srcVb.width), height: Math.round(srcVb.height) };

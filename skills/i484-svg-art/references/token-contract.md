@@ -1,6 +1,6 @@
 # Token Contract & Compatibility Specification
 
-`i484-svg-art` が生成する SVG は、**単独完結（`<img>`・PDF）** と **テーマ追従（インライン `<svg>`）** を 1 ファイルで両立します。デザインツール（Figma / Illustrator）へ渡す場合は `bake-svg.mjs --bake` で焼き込み版を、SNS の OGP（`og:image`）へ渡す場合は `export-png.mjs` で PNG を書き出します。
+`i484-svg-art` が生成する SVG は、単独完結（`<img>`・PDF）とテーマ追従（インライン `<svg>`）を 1 ファイルで両立します。デザインツール（Figma / Illustrator）へ渡す場合は `bake-svg.mjs --bake` で焼き込み版を、SNS の OGP（`og:image`）へ渡す場合は `export-png.mjs` で PNG を書き出します。
 
 ---
 
@@ -21,7 +21,7 @@
 ## 2. 完全互換の記述パターン
 
 ### 属性には必ずフォールバック HEX を埋め込む
-ベース色は `var(--art-N, #HEX)`、影色は二重フォールバック **`var(--art-N-shade, var(--_art-N-shade, #HEX))`** で記述します：
+ベース色は `var(--art-N, #HEX)`、影色は二重フォールバック `var(--art-N-shade, var(--_art-N-shade, #HEX))` で記述します。
 
 ```xml
 <rect x="0" y="0" width="1280" height="720" fill="var(--art-bg, #F2ECE6)" />
@@ -33,7 +33,7 @@
 - `<img>` や古いレンダラーでは最内側の `#HEX`（OKLCH 計算値と一致）が描画されます。
 
 ### インライン時の影色自動追従（`<defs><style>` 内）
-`@supports` ブロックでは外部変数 `--art-*-shade` を直接上書きせず、内部変数 **`--_art-*-shade`** だけを作品固有のルートクラス（例：`.sky-root`）に設定します：
+`@supports` ブロックでは外部変数 `--art-*-shade` を直接上書きせず、内部変数 `--_art-*-shade` だけを作品固有のルートクラス（例：`.sky-root`）に設定します。
 
 ```xml
 <style>
@@ -61,7 +61,7 @@
 > 作品ごとに強い日差しや岩陰に合わせて暗化割合（例：`22%`）を調整して構いません。`bake-svg.mjs` は作品の `@supports` ブロックから割合を読み取り、ブラウザー表示と同じ OKLCH 計算値で焼き込みます。
 
 ### 呼び出し側（例：`i484-slides`）との疎結合マッピング
-呼び出し側が独自の命名（`--slide-art-*` 等）を使う場合は、コンテナ側の CSS でエイリアスするだけで追従します：
+呼び出し側が独自の命名（`--slide-art-*` 等）を使う場合は、コンテナ側の CSS でエイリアスするだけで追従します。
 
 ```css
 .slide-art-slot {

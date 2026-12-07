@@ -210,3 +210,25 @@ test('portable skill folder executes lint-svg and bake-svg outside repository', 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Phase 6: new-art.mjs generates lint-passing scaffolds for all 4 presets', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-new-art-');
+  try {
+    for (const presetName of Object.keys(PRESETS)) {
+      const outPath = path.join(tmpDir, `scaffold-${presetName.replace(':', '-')}.svg`);
+      const ns = `sc${presetName.replace(/[^a-z0-9]/gi, '')}`;
+      execFileSync(
+        process.execPath,
+        [path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'), '--preset', presetName, '--ns', ns, '--out', outPath],
+        { encoding: 'utf8' },
+      );
+      const src = fs.readFileSync(outPath, 'utf8');
+      const res = lintSvg(src, path.basename(outPath));
+      assert.equal(res.pass, true, `Preset ${presetName} scaffold failed lint: ${res.issues.join('; ')}`);
+      assert.equal(res.warnings.length, 0, `Preset ${presetName} scaffold had warnings: ${res.warnings.join('; ')}`);
+      assert.match(src, new RegExp(`viewBox="${PRESETS[presetName].viewBox}"`));
+    }
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

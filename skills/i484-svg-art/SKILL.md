@@ -5,60 +5,66 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
 
 # i484-svg-art
 
-輪郭線に頼らない面構成と 2〜3 トーンの陰影、限定 5〜6 色の調和パレットで、**AI-slop を排したエディトリアル品質の純 SVG アート** を安定出力するためのスキルです。
+輪郭線に頼らない面構成と 2〜3 トーンの陰影、限定 5〜6 色の調和パレットで、AI-slop を排したエディトリアル品質の純 SVG アートを安定出力するためのスキルです。
 
 出力される `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、単独（`<img>` / PDF）でもインライン `<svg>`（親の CSS 変数に追従）でも破綻なく動作します。デザインツール向けには焼き込み版（`--bake`）、SNS の OGP（`og:image`）向けには PNG 書き出し（`export-png.mjs`）を使います。
 
 ---
 
-## 得意・不得意の判断ゲート（着手前に必ず確認）
+## 得意・不得意の判断基準
 
-このスタイルには明確な得意領域と限界があります。制作前に必ず判定してください：
+このスタイルには明確な得意領域と限界があります。制作前に必ず判定してください。
 
-- **得意（Sweet Spot）**：
+- 得意（Sweet Spot）
   - 都市スカイライン、橋、建築、塔、灯台、孤立した自然ランドマーク（岩山・山並み）、抽象建築・幾何学オブジェ
   - 広い空・余白（画面の 30% 以上）と、明確なシルエットが映える構図
-- **不得意（別手段または大胆な再構成を推奨）**：
+- 不得意（別手段または大胆な再構成を推奨）
   - 人物・動物・写実的な表現、複雑な有機的テクスチャ（石積み・葉の群れ）が魅力の本体になっている題材
   - 同色の建物が画面 80% 以上を埋め尽くす望遠・超密集風景
-- **苦手題材が来た場合の振る舞い（Recovery Playbook）**：
-  1. **葉群・花・枝などの有機的反復要素**は丸雲や多角形モザイクに潰さず、**「大スケール・クロップ 2 トーン法」**（象徴的な 1 単位を中心線で 2 トーン分割して大きく描き、枝に沿って画面端から断ち切りつつ空の抜けを残す）でリカバーする
-  2. **超密集風景・雑多な空撮**は象徴モチーフ 1〜4 点へ大胆に引き算し、30〜45% の空・水平線の抜けを再設計する
-  3. 写実や人物が必須なら無理に SVG 化せず、画像生成や写真素材の利用を案内する
+- 苦手題材が来た場合の対処（Recovery Playbook）
+  1. 葉群・花・枝などの有機的反復要素は丸雲や多角形モザイクに潰さず、「大スケール・クロップ 2 トーン法」（象徴的な 1 単位を中心線で 2 トーン分割して大きく描き、枝に沿って画面端から断ち切りつつ空の抜けを残す）でリカバーする。
+  2. 超密集風景・雑多な空撮は象徴モチーフ 1〜4 点へ大胆に引き算し、30〜45% の空・水平線の抜けを再設計する。
+  3. 写実や人物が必須なら無理に SVG 化せず、画像生成や写真素材の利用を案内する。
 
 ---
 
 ## 制作ワークフロー（5 ステップ）
 
 ### Step 1: 要件・プリセット・構図設計
-着手前に以下を確定します：
-1. **出力先とサイズプリセット**（[references/token-contract.md](references/token-contract.md)）：
+着手前に以下を確定します。
+1. 出力先とサイズプリセット（[references/token-contract.md](references/token-contract.md)）
    - `16:9`（`1280×720`：スライド／Web ヒーロー）
    - `ogp`（`1200×630`：記事アイキャッチ／OGP）
    - `banner`（`1280×400`：README／セクション帯）
    - `square`（`800×800`：アプリ空状態／カード）
    - またはカスタム `viewBox`
-2. **スタイルとパレット**：
+2. スタイルとパレット
    - v1 標準スタイルは `editorial-geo`（[references/styles/editorial-geo.md](references/styles/editorial-geo.md)）
    - 標準 4 パレット（`warm-ivory` / `deep-teal` / `pale-pink` / `slate-blue`）または呼び出し側の配色トークン（[references/palettes.md](references/palettes.md)）
-3. **着地パターンの選定**：
+3. 着地パターンの選定
    - すべての絵に水面反射を入れない。題材に応じて「大地の段丘」「段々建築」「海面への落ち影」「水面リフレクション」から自然な着地を選ぶ。
 
-### Step 2: 参照画像からの変換（Reference-to-SVG モード、画像がある場合）
-元写真・参考画像が与えられた場合は、そのままトレースせず以下の 4 段階で抽象化します：
-1. **空間比率と地平線の抽出**：空の比率・主役の位置・水平線を決める（密集写真の場合は上部・片側を大胆に削って 30% 以上の抜けを作る）。
-2. **細部の徹底的な引き算**：電線・人物・雑多な小窓・壁の汚れ・細かい葉をすべて捨て、象徴シルエット 3〜5 塊に絞る。
-3. **光源方向の統一と 2 トーン分割**：右または左のどちらか一方に光源を固定し、すべての立体を「明面＋影面」に分割する。
-4. **トークン再マッピング**：元の色数を 5〜6 色のセマンティックトークン（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）へ割り当てる。
+### Step 2: 参照画像からの変換（Reference-to-SVG モード）
+元写真・参考画像が与えられた場合は、そのままトレースせず以下の 4 段階で抽象化します。
+1. 空間比率と地平線の抽出：空の比率・主役の位置・水平線を決める（密集写真の場合は上部・片側を大胆に削って 30% 以上の抜けを作る）。
+2. 細部の徹底的な引き算：電線・人物・雑多な小窓・壁の汚れ・細かい葉をすべて捨て、象徴シルエット 3〜5 塊に絞る。
+3. 光源方向の統一と 2 トーン分割：右または左のどちらか一方に光源を固定し、すべての立体を「明面＋影面」に分割する。
+4. トークン再マッピング：元の色数を 5〜6 色のセマンティックトークン（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）へ割り当てる。
 
-### Step 3: マスター SVG の執筆
-[references/styles/editorial-geo.md](references/styles/editorial-geo.md) と [references/token-contract.md](references/token-contract.md) に従い、純粋な `.svg` を記述します：
+### Step 3: 雛形生成とマスター SVG の執筆
+まず `new-art.mjs` で規約準拠の雛形（ルート属性・`--_art-*-shade` の `@supports` ブロック・印刷安全な紙グレイン）を生成してから、プレースホルダー部分を作品本体へ書き換えます。
+
+```bash
+node <skill-dir>/scripts/new-art.mjs --preset 16:9 --ns hero --out path/to/art.svg
+```
+
+[references/styles/editorial-geo.md](references/styles/editorial-geo.md) と [references/token-contract.md](references/token-contract.md) に従い、純粋な `.svg` を仕上げます。
 - 許可要素：`svg`, `defs`, `style`, `g`, `rect`, `polygon`, `path`, `circle`, `ellipse`, `line`, `use`, `clipPath`, `mask`, `linearGradient`, `radialGradient`, `stop`, `filter`, `feTurbulence`, `feColorMatrix`, `title`, `desc` のみを使用する（`text`, `script`, `image`, `foreignObject`, `on*` 属性, `@import`, 外部 `href` は禁止）。
-- すべての `var(--art-*, #HEX)` にフォールバック HEX を埋め込み、ID には作品固有のプレフィックス（例：`sky-`, `arch-`）を付ける。
-- 紙グレイン（`<feTurbulence>`）は `.art-grain` クラスでオプトイン層にし、`@media print { .art-grain { display: none; } }` を必ず含める。
+- ベース色は `var(--art-N, #HEX)`、影色は `var(--art-N-shade, var(--_art-N-shade, #HEX))` で記述する。
+- ID には作品固有のプレフィックス（例：`sky-`, `arch-`）を付け、紙グレインは `.art-grain` クラスと `@media print { .art-grain { display: none; } }` を維持する。
 
-### Step 4: 構造リント＋Playwright 視覚 QA ループ（必須）
-生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します。以下のコマンドは、このスキル（`SKILL.md`）があるディレクトリを `<skill-dir>` として、呼び出し側プロジェクトのルートからそのまま実行できます：
+### Step 4: 構造リントと Playwright 視覚 QA ループ
+生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します。以下のコマンドはこのスキル（`SKILL.md`）があるディレクトリを `<skill-dir>` として、呼び出し側プロジェクトのルートからそのまま実行できます。
 
 ```bash
 # 1. 構造リント（viewBox, フォールバックHEX, ID整合, 禁止stroke, 印刷安全）
@@ -67,29 +73,32 @@ node <skill-dir>/scripts/lint-svg.mjs path/to/art.svg
 # 2. Playwright で 4 パレット比較シート・320px サムネ・@media print をレンダリング
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output path/to/art.svg
 
-# 参照写真がある場合は元写真＋1 パレットの 1:1 高速比較（--single）または 3 パレット比較
+# 参照写真がある場合は元写真＋1 パレットの 1:1 高速比較（--single）
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single path/to/art.svg
+
+# 実利用プレビュー（Web ヒーロー Desktop/Mobile・OGP・16:9 スライド見出し重ね）
+node <skill-dir>/scripts/render-qa.mjs --out .qa-output --single --context path/to/art.svg
 ```
 
 > `render-qa.mjs` は、環境変数 `PLAYWRIGHT_MODULE` → スキル自身 → 呼び出し元カレントディレクトリ（`process.cwd()`）→ `npm root -g` の順で Playwright を自動探索します。見つからない場合は `npm install -D playwright-chromium && npx playwright install chromium` を実行してください。
 
-生成された `*-sheet.png` と `thumbnails-check.png` を必ず目視確認し、以下の **5 軸 QA ゲート** で厳格に判定します（**1 つでも FAIL があれば不合格**として修正→再レンダリング）：
+生成された `*-sheet.png` と `thumbnails-check.png` を目視確認し、以下の **5 軸の視覚 QA 基準** で厳格に判定します（1 つでも FAIL があれば不合格として修正し再レンダリングします）。
 
-1. **Proportion（シルエット・比率）**：元モチーフ固有の高さ・反り曲線・プロポーションが保たれているか（寸胴な記号・ピクトグラム化していないか）
-2. **2-Tone Depth（立体感）**：一貫光源の明面＋影面（＋必要に応じた落ち影・奥面）で、平面ステッカーではなく立体として読めるか
-3. **Craft（非クリップアート性）**：ベタ面の安易な抜き型（トラスの雑な穴抜き等）・スタンプ羅列・ローポリ三角モザイク・丸玉がないか
-4. **Composition（構図と抜け）**：30% 以上の余白と主役のスケール対比・自然な着地が成立しているか
-5. **Color Discipline（配色規律）**：レイヤーごとの色相分離と明暗コントラストが破綻せず、320px サムネ縮小でも 0.5 秒で構造が読めるか
+1. Proportion（シルエット・比率）：元モチーフ固有の高さ・反り曲線・プロポーションが保たれているか（寸胴な記号・ピクトグラム化していないか）
+2. 2-Tone Depth（立体感）：一貫光源の明面＋影面（＋必要に応じた落ち影・奥面）で立体として読めるか
+3. Craft（非クリップアート性）：ベタ面の安易な抜き型（トラスの雑な穴抜き等）・スタンプ羅列・ローポリ三角モザイク・丸玉がないか
+4. Composition（構図と抜け）：30% 以上の余白と主役のスケール対比・自然な着地が成立しているか
+5. Color Discipline（配色規律）：レイヤーごとの色相分離と明暗コントラストが破綻せず、320px サムネ縮小でも 0.5 秒で構造が読めるか
 
-### Step 5: 配布形態に応じた書き出し（必要時）
-- **インライン `<svg>` / モダン Web**：マスター SVG をそのまま使用（親の `--art-*` 変数に追従、`<img>` でもフォールバック色で完結）
-- **デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去）**：
+### Step 5: 配布形態に応じた書き出し
+- インライン `<svg>` / モダン Web：マスター SVG をそのまま使用します（親の `--art-*` 変数に追従し、`<img>` でもフォールバック色で完結します）。
+- デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去）
 
 ```bash
 node <skill-dir>/scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
 ```
 
-- **OGP（`og:image`）や SNS 配布用の PNG 書き出し**（主要 SNS は SVG を受け付けないため PNG を書き出します）：
+- OGP（`og:image`）や SNS 配布用の PNG 書き出し（主要 SNS は SVG を受け付けないため PNG を書き出します）
 
 ```bash
 node <skill-dir>/scripts/export-png.mjs --in art.svg --out ogp.png --preset ogp --palette warm-ivory --scale 2
@@ -98,8 +107,8 @@ node <skill-dir>/scripts/export-png.mjs --in art.svg --out ogp.png --preset ogp 
 
 ---
 
-## 参照ドキュメント（段階的に読み込む）
+## 参照ドキュメント
 
 - v1 スタイル造形文法・AI-slop 禁止リスト：[references/styles/editorial-geo.md](references/styles/editorial-geo.md)
-- CSS 変数契約・影色互換・プリセット・印刷安全：[references/token-contract.md](references/token-contract.md)
+- CSS 変数トークン契約・影色互換・プリセット・印刷安全：[references/token-contract.md](references/token-contract.md)
 - 標準 4 パレット定義と配色カスタマイズ：[references/palettes.md](references/palettes.md)

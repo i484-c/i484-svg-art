@@ -51,6 +51,7 @@ node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-colosseum.svg --
 | `03-matterhorn-lake.svg` | マッターホルン（アルプス青＋雪渓・`960×1280`） | 湖面リフレクション（リッフェルゼー） |
 | `04-eiffel-tower.svg` | エッフェル塔（黄昏コバルト＋ブロンズ・`692×1280`） | 縦長マスター＋トラス構造 |
 | `05-neuschwanstein.svg` | ノイシュヴァンシュタイン城（バイエルン空＋針葉樹林・`1280×720`） | 2 トーン針葉樹林・岩棚 |
+| `06-mont-saint-michel.svg` | モン・サン＝ミッシェル夕景（薄暮ラベンダー＋干潟・`1280×960`） | 干潟の鏡面リフレクション |
 
 ## 詳細ドキュメント
 

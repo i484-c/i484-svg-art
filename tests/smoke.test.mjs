@@ -14,7 +14,7 @@ const GALLERY_DIR = path.join(ROOT, 'gallery');
 
 test('all gallery SVGs pass structural lint with zero errors', () => {
   const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).sort();
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 6);
 
   for (const file of files) {
     const src = fs.readFileSync(path.join(GALLERY_DIR, file), 'utf8');

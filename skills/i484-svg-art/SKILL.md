@@ -55,7 +55,7 @@ node <skill-dir>/scripts/prep-ref.mjs --photo path/to/ref.jpg --out .ref-guide
 node <skill-dir>/scripts/prep-ref.mjs --photo path/to/ref.jpg --preset 16:9 --fit cover --out .ref-guide
 ```
 
-1. **ガイドシートと 4 辺境界チェック（Strict Crop Fidelity）**：`.ref-guide/ref-guide-sheet.png` と `ref-guide.json`（地平線候補・色面積比・4 辺の切れ方）を確認し、元写真の「上端・下端・左端・右端」に何が接しているかをそのまま `viewBox` の 4 辺へ写す。
+1. **ガイドシートと 4 辺境界チェック（Strict Crop Fidelity）**：`.ref-guide/ref-guide-sheet.png`・`ref-guide.json`（地平線候補・色面積比・4 辺の切れ方）・`ref-palette.json`（元写真の OKLab 抽出色から自動生成した `--art-*` トークン＋`--art-shade-ink`）を確認し、元写真の「上端・下端・左端・右端」に何が接しているかをそのまま `viewBox` の 4 辺へ写す。
    - **写っていないものを描き足さない**：元写真にない水面・運河・地面・建物の足元・乗り物・切れている屋根の先端などを、ランドマークの記憶や連想で補完しない。
    - **画面端の断ち切り（Bleed Crop）をそのまま維持する**：端で切れている要素を枠内に収め直すためにカメラを引かず、`viewBox` の端ぴったりまたは外側へ座標を伸ばして断ち切る。
    - **縦横比が異なる場合の分離**：既定では元写真と同じ比率でマスター SVG を描き、出力先（OGP / 16:9 / banner 等）への切り抜きは Step 5 の `crop-svg.mjs` で `viewBox` のみ書き換える（`--fit extend` による平坦な空・地面だけの延長はユーザーが明示した場合のみ許可）。
@@ -111,10 +111,12 @@ node <skill-dir>/scripts/render-qa.mjs --out .qa-output --single --context path/
 node <skill-dir>/scripts/crop-svg.mjs --in art.svg --out art.ogp.svg --preset ogp --fit cover --focus 0.5,0.4
 ```
 
-- デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去）
+- デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去 / 写真由来パレット適用）
 
 ```bash
 node <skill-dir>/scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
+# 元写真の色味をそのまま活かす場合（prep-ref.mjs が出力した ref-palette.json を指定。--bake なしでテーマ追従も維持可能）
+node <skill-dir>/scripts/bake-svg.mjs --in art.svg --out art.photo-colors.svg --palette .ref-guide/ref-palette.json
 ```
 
 - OGP（`og:image`）や SNS 配布用の PNG 書き出し（主要 SNS は SVG を受け付けないため PNG を書き出します）

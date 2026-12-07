@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_SHADE_RATIOS, PALETTE_KEYS, resolveTokens } from './lib/palettes.mjs';
+import { DEFAULT_SHADE_RATIOS, PALETTE_KEYS, loadPaletteSpec, resolveTokens } from './lib/palettes.mjs';
 import { PRESETS, getPreset } from './lib/presets.mjs';
 
 function parseArgs(argv) {
@@ -38,7 +38,7 @@ function main() {
   }
 
   const preset = getPreset(opts.preset);
-  const tokens = resolveTokens(opts.palette, DEFAULT_SHADE_RATIOS);
+  const tokens = resolveTokens(loadPaletteSpec(opts.palette, fs), DEFAULT_SHADE_RATIOS);
 
   const shadeInk = tokens['--art-shade-ink'] || '#000000';
   const supportsLines = Object.entries(DEFAULT_SHADE_RATIOS)

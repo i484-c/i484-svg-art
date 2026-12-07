@@ -249,10 +249,23 @@ test('Wave 2: prep-ref.mjs and render-qa --photo emit guide sheet, overlay PNG, 
       { stdio: 'pipe' },
     );
     assert.equal(fs.existsSync(path.join(prepDir, 'ref-guide-sheet.png')), true);
+    assert.equal(fs.existsSync(path.join(prepDir, 'ref-palette.json')), true);
     const guide = JSON.parse(fs.readFileSync(path.join(prepDir, 'ref-guide.json'), 'utf8'));
     assert.equal(guide.target.viewBox, '0 0 1280 720');
     assert.equal(guide.clusters.length, 6);
     assert.equal(typeof guide.horizonY, 'number');
+    assert.match(guide.suggestedPalette['--art-bg'], /^#[0-9A-F]{6}$/);
+    assert.match(guide.suggestedPalette['--art-shade-ink'], /^#[0-9A-F]{6}$/);
+
+    // Apply photo-derived ref-palette.json via bake-svg.mjs
+    const photoColoredOut = path.join(tmpDir, 'photo-colored.svg');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'bake-svg.mjs'), '--in', srcSvg, '--out', photoColoredOut, '--palette', path.join(prepDir, 'ref-palette.json')],
+      { stdio: 'pipe' },
+    );
+    const photoColoredSvg = fs.readFileSync(photoColoredOut, 'utf8');
+    assert.ok(photoColoredSvg.includes(guide.suggestedPalette['--art-bg']));
 
     const qaDir = path.join(tmpDir, 'qa');
     execFileSync(

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyPalette, PALETTE_KEYS } from './lib/palettes.mjs';
+import { applyPalette, loadPaletteSpec, PALETTE_KEYS } from './lib/palettes.mjs';
 import { PRESETS, getPreset } from './lib/presets.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 
@@ -68,7 +68,7 @@ async function main() {
   }
 
   if (opts.palette) {
-    svg = applyPalette(svg, opts.palette, { bake: false, stripGrain: !opts.grain });
+    svg = applyPalette(svg, loadPaletteSpec(opts.palette, fs), { bake: false, stripGrain: !opts.grain });
   } else if (!opts.grain) {
     svg = svg
       .replace(/\s*<rect[^>]*class="[^"]*art-grain[^"]*"[^>]*\/>\s*/g, '\n')

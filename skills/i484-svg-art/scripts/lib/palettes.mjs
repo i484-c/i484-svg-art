@@ -266,6 +266,21 @@ export function extractShadeRatios(svgSource) {
 }
 
 /**
+ * Resolve a palette argument that may be either a named palette key
+ * (e.g. "warm-ivory", "risograph") or a path to a JSON token file (e.g. ".ref-guide/ref-palette.json").
+ */
+export function loadPaletteSpec(paletteArg, fsModule = null) {
+  if (!paletteArg) return 'warm-ivory';
+  if (typeof paletteArg === 'object') return paletteArg;
+  if (PALETTES[paletteArg]) return paletteArg;
+  if (fsModule && (paletteArg.endsWith('.json') || fsModule.existsSync(paletteArg))) {
+    const raw = JSON.parse(fsModule.readFileSync(paletteArg, 'utf8'));
+    return raw.suggestedPalette || raw.tokens || raw;
+  }
+  return paletteArg;
+}
+
+/**
  * Expand base tokens (--art-bg, --art-light, --art-1..5) with automatic OKLCH -shade tokens.
  * Optional `ratios` overrides per-token darken ratios (e.g. extracted from an artwork's @supports block).
  */

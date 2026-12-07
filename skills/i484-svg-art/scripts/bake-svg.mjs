@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyPalette, namespaceSvgIds, PALETTE_KEYS } from './lib/palettes.mjs';
+import { applyPalette, loadPaletteSpec, namespaceSvgIds, PALETTE_KEYS } from './lib/palettes.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -33,7 +33,8 @@ if (!opts.inFile || !opts.outFile) {
 }
 
 let svg = fs.readFileSync(path.resolve(opts.inFile), 'utf8');
-svg = applyPalette(svg, opts.palette, { bake: opts.bake, stripGrain: opts.stripGrain });
+const paletteSpec = loadPaletteSpec(opts.palette, fs);
+svg = applyPalette(svg, paletteSpec, { bake: opts.bake, stripGrain: opts.stripGrain });
 if (opts.ns) {
   svg = namespaceSvgIds(svg, opts.ns);
 }

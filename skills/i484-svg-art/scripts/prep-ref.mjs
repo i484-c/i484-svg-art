@@ -478,13 +478,97 @@ async function main() {
           drawLabel(String(y), mainW - 18, y * sy);
         }
 
-        // Compose 3-panel guide sheet
+        // 5. Auto-derive an editorial --art-* palette from OKLab clusters (photo-derived palette)
+        const tame = (L, a, b, maxC = 0.14, minL = 0.12, maxL = 0.96) => {
+          const C = Math.hypot(a, b);
+          const scaleC = C > maxC ? maxC / C : 1;
+          const Lc = Math.max(minL, Math.min(maxL, L));
+          return oklabToHex(Lc, a * scaleC, b * scaleC);
+        };
+        const clusterLab = sorted.map((st) => {
+          const [L, a, b] = centers[st.rawIdx];
+          const C = Math.hypot(a, b);
+          let hue = (Math.atan2(b, a) * 180) / Math.PI;
+          if (hue < 0) hue += 360;
+          return { L, a, b, C, hue, hex: st.hex };
+        });
+
+        const bgIdx = edges.top.dominantCluster;
+        const bgLab = clusterLab[bgIdx];
+        const bgHex = tame(bgLab.L, bgLab.a, bgLab.b, 0.11, 0.18, 0.95);
+
+        // --art-light: luminous off-white harmonized with photo sky
+        const brightest = [...clusterLab].sort((x, y) => y.L - x.L)[0];
+        const lightHex =
+          brightest.L >= 0.82
+            ? tame(brightest.L, brightest.a, brightest.b, 0.024, 0.91, 0.97)
+            : oklabToHex(0.965, bgLab.a * 0.12, bgLab.b * 0.12);
+
+        const pool = clusterLab.map((c, idx) => ({ ...c, idx })).filter((c) => c.idx !== bgIdx);
+        const takeBest = (scoreFn, fallback) => {
+          if (pool.length === 0) return fallback;
+          let bestI = 0;
+          let bestS = -Infinity;
+          for (let i = 0; i < pool.length; i++) {
+            const s = scoreFn(pool[i]);
+            if (s > bestS) {
+              bestS = s;
+              bestI = i;
+            }
+          }
+          return pool.splice(bestI, 1)[0];
+        };
+
+        // --art-5: darkest anchor (foreground trees / deep water / ground)
+        const c5 = takeBest((c) => -c.L, bgLab);
+        const art5Hex = tame(c5.L, c5.a, c5.b, 0.11, 0.25, 0.54);
+
+        // --art-2: warmest / most chromatic focal accent (terracotta / torii / stone)
+        const c2 = takeBest((c) => (c.a > 0 ? 1.5 : 0) + (c.b > 0 ? 0.8 : 0) + c.C * 8, c5);
+        const art2Hex = tame(c2.L, c2.a, c2.b, 0.15, 0.45, 0.74);
+
+        // --art-4: coolest / blue-slate mid-tone (mountains / water / dome)
+        const c4 = takeBest((c) => (c.b < 0 ? 1.4 : 0) + (c.a < 0 ? 0.7 : 0) - Math.abs(c.L - 0.62), bgLab);
+        const art4Hex = tame(c4.L, c4.a, c4.b, 0.11, 0.48, 0.76);
+
+        // --art-3: warm-light / amber highlight
+        const c3 = takeBest((c) => (c.b > 0 ? 1.2 : 0) + c.L + c.C * 3, c2);
+        const art3Hex = tame(c3.L, c3.a, c3.b, 0.13, 0.58, 0.84);
+
+        // --art-1: remaining mid-light soft accent (or harmonized blend)
+        const c1 = takeBest((c) => c.L + c.C * 2, {
+          L: (bgLab.L + c2.L) / 2,
+          a: c2.a * 0.6,
+          b: c2.b * 0.4,
+          C: c2.C * 0.6,
+        });
+        const art1Hex = tame(c1.L, c1.a, c1.b, 0.12, 0.62, 0.85);
+
+        // --art-shade-ink: colored shadow ink from the photo's darkest chromatic cluster
+        const chromatic = [...clusterLab].filter((c) => c.C >= 0.03).sort((x, y) => x.L - y.L);
+        const inkSrc = chromatic[0] || c5;
+        const shadeInkHex = tame(0.18, inkSrc.a, inkSrc.b, 0.085, 0.14, 0.24);
+
+        const suggestedPalette = {
+          '--art-bg': bgHex,
+          '--art-light': lightHex,
+          '--art-1': art1Hex,
+          '--art-2': art2Hex,
+          '--art-3': art3Hex,
+          '--art-4': art4Hex,
+          '--art-5': art5Hex,
+          '--art-shade-ink': shadeInkHex,
+        };
+
+        // Compose 3-panel guide sheet + bottom photo-derived palette swatch strip
         const sideW = 460;
         const sideH = Math.round((sideW * vbH) / vbW);
         const pad = 16;
         const headerH = 32;
+        const swatchH = 62;
         const sheetW = pad + mainW + pad + sideW + pad;
-        const sheetH = Math.max(headerH + pad + mainH + pad, headerH + pad + sideH + pad + sideH + pad);
+        const bodyH = Math.max(mainH, sideH * 2 + pad);
+        const sheetH = headerH + pad + bodyH + pad + swatchH + pad;
         const sheet = document.createElement('canvas');
         sheet.width = sheetW;
         sheet.height = sheetH;
@@ -505,6 +589,21 @@ async function main() {
         sCtx.drawImage(posterCanvas, pad + mainW + pad, headerH + pad, sideW, sideH);
         sCtx.drawImage(edgeCanvas, pad + mainW + pad, headerH + pad + sideH + pad, sideW, sideH);
 
+        // Draw photo-derived palette swatch bar at bottom
+        const swatchY = headerH + pad + bodyH + pad;
+        const entries = Object.entries(suggestedPalette);
+        const swW = Math.floor((sheetW - pad * 2 - (entries.length - 1) * 8) / entries.length);
+        entries.forEach(([tok, hex], idx) => {
+          const sxPos = pad + idx * (swW + 8);
+          sCtx.fillStyle = hex;
+          sCtx.fillRect(sxPos, swatchY, swW, 38);
+          sCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+          sCtx.strokeRect(sxPos, swatchY, swW, 38);
+          sCtx.fillStyle = '#d8d4cc';
+          sCtx.font = '600 10px ui-monospace, Menlo, monospace';
+          sCtx.fillText(`${tok.replace('--art-', '')} ${hex}`, sxPos, swatchY + 53);
+        });
+
         const drawTag = (text, tx, ty) => {
           sCtx.font = '700 11px system-ui, sans-serif';
           const tw = sCtx.measureText(text).width + 14;
@@ -524,6 +623,7 @@ async function main() {
             horizonY,
             clusters,
             edges,
+            suggestedPalette,
           },
           sheetPng: sheet.toDataURL('image/png'),
           gridPng: gridCanvas.toDataURL('image/png'),
@@ -546,6 +646,7 @@ async function main() {
       writeDataUrl(path.join(outDir, 'ref-edges.png'), result.edgePng);
     }
     fs.writeFileSync(path.join(outDir, 'ref-guide.json'), JSON.stringify(result.guideJson, null, 2));
+    fs.writeFileSync(path.join(outDir, 'ref-palette.json'), JSON.stringify(result.guideJson.suggestedPalette, null, 2));
     console.log(JSON.stringify(result.guideJson, null, 2));
   } finally {
     await browser.close();

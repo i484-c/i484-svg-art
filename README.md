@@ -9,7 +9,7 @@
 - **単独完結 × テーマ追従の両立**：すべての色にフォールバック HEX を埋め込んだ汎用 CSS 変数（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）を採用。`<img>` や PDF でも崩れず、インライン `<svg>` では親ページの配色テーマに自動追従します（デザインツールには焼き込み版 `--bake`、OGP には PNG 書き出しを使用します）。
 - **印刷安全な紙グレイン**：`<feTurbulence>` による微細な紙の質感は `.art-grain`＋`@media print { .art-grain { display: none; } }` で印刷・PDF 時のラスタライズ崩れを防ぎます。
 - **構造リント＆Playwright 視覚 QA**：`lint-svg.mjs` で構造・フォールバック・ID 整合を自動チェックし、`render-qa.mjs` で 4 パレット比較・320px サムネ・印刷メディアの PNG を出力して目視検品できます。
-- **Reference-to-SVG（引き算再構成）対応**：参照写真からそのままトレースせず、象徴要素へ大胆に引き算して 30% 以上の余白と強いシルエットを再設計するワークフローをガイド化しています。
+- **Reference-to-SVG（Strict Crop Fidelity＋Photo-Derived Palette）対応**：`prep-ref.mjs` で元写真比率の座標グリッド・OKLab 抽出パレット（`ref-palette.json`）を生成し、元写真の構図・4 辺クロップを保ったまま輪郭線なしの 2 トーン面構成へ変換します。
 
 ## クイックスタート
 
@@ -42,11 +42,11 @@ node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-colosseum.svg --
 
 ## ギャラリー作例（`gallery/`）
 
-全 5 作品とも `prep-ref.mjs` の OKLab 抽出色から作成した Photo-Derived Palette（色付き `--art-shade-ink` を含む）をフォールバック HEX として内蔵しつつ、標準 4 パレット・拡張 3 パレット・親 CSS 変数へ自在に切り替えられます。
+全 6 作品とも `prep-ref.mjs` の OKLab 抽出色から作成した Photo-Derived Palette（色付き `--art-shade-ink` を含む）をフォールバック HEX として内蔵しつつ、標準 4 パレット・拡張 3 パレット・親 CSS 変数へ自在に切り替えられます。
 
 | ファイル | 題材 | 着地パターン |
 |---|---|---|
-| `01-colosseum.svg` | ローマ コロッセオ（夜景コバルト＋暖色石壁） | 前景芝生・石畳広場 |
+| `01-colosseum.svg` | ローマ コロッセオ（夜景コバルト＋暖色石壁・`1280×720`） | 前景芝生・石畳広場 |
 | `02-miyajima-torii.svg` | 宮島 大鳥居（瀬戸内霧グレー＋朱色・`1280×754`） | マスク付き水面リフレクション |
 | `03-matterhorn-lake.svg` | マッターホルン（アルプス青＋雪渓・`960×1280`） | 湖面リフレクション（リッフェルゼー） |
 | `04-eiffel-tower.svg` | エッフェル塔（黄昏コバルト＋ブロンズ・`692×1280`） | 縦長マスター＋トラス構造 |
@@ -58,7 +58,7 @@ node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-colosseum.svg --
 - スキル定義：[skills/i484-svg-art/SKILL.md](skills/i484-svg-art/SKILL.md)
 - v1 スタイル造形文法（`editorial-geo`）：[skills/i484-svg-art/references/styles/editorial-geo.md](skills/i484-svg-art/references/styles/editorial-geo.md)
 - CSS 変数トークン契約・プリセット：[skills/i484-svg-art/references/token-contract.md](skills/i484-svg-art/references/token-contract.md)
-- 標準 4 パレット定義：[skills/i484-svg-art/references/palettes.md](skills/i484-svg-art/references/palettes.md)
+- 標準 4＋拡張 3 パレット定義：[skills/i484-svg-art/references/palettes.md](skills/i484-svg-art/references/palettes.md)
 
 ## License
 

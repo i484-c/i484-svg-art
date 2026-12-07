@@ -152,7 +152,8 @@ test('Phase 4: render-qa enforces negativeSpaceRatio and --safe-area gates, emit
     );
     const report = JSON.parse(fs.readFileSync(path.join(outSample, 'qa-report.json'), 'utf8'));
     assert.equal(report.allPassed, true);
-    assert.ok(report.contrastWarnings.some((w) => w.palette === 'deep-teal' && w.token === '--art-5'), 'Expected deep-teal --art-5 OKLab contrast warning');
+    assert.ok(report.contrastWarnings.some((w) => w.palette === 'warm-ivory' && w.token === '--art-light'), 'Expected warm-ivory --art-light OKLab contrast warning');
+    assert.ok(report.contrastWarnings.some((w) => w.palette === 'deep-teal' && w.token === '--art-2-shade'), 'Expected deep-teal --art-2-shade OKLab contrast warning');
     assert.equal(fs.existsSync(path.join(outSample, '02-miyajima-torii-print.png')), true);
 
     let failedBottomSafe = false;

@@ -17,13 +17,18 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--photo' || a === '-i') opts.photo = argv[++i];
-    else if (a === '--out' || a === '-o') opts.outDir = argv[++i];
-    else if (a === '--preset') opts.preset = argv[++i];
-    else if (a === '--viewbox') opts.viewbox = argv[++i];
-    else if (a === '--fit') opts.fit = argv[++i];
-    else if (a === '--colors' || a === '-k') opts.colors = Number(argv[++i]);
+    const nextVal = () => {
+      if (i + 1 >= argv.length) throw new Error(`Missing value for flag "${a}"`);
+      return argv[++i];
+    };
+    if (a === '--photo' || a === '-i') opts.photo = nextVal();
+    else if (a === '--out' || a === '-o') opts.outDir = nextVal();
+    else if (a === '--preset') opts.preset = nextVal();
+    else if (a === '--viewbox') opts.viewbox = nextVal();
+    else if (a === '--fit') opts.fit = nextVal();
+    else if (a === '--colors' || a === '-k') opts.colors = Number(nextVal());
     else if (a === '--split') opts.split = true;
+    else if (a.startsWith('-')) throw new Error(`Unknown flag "${a}"`);
   }
   return opts;
 }
@@ -216,16 +221,36 @@ async function main() {
         }
 
         // Deterministic k-means++ seeding in OKLab (restricted to real photo pixels)
+        // Seed 0: true median-luminance pixel in the upper-center band
         const centers = [];
         const pH = pY1 - pY0;
         const pW = pX1 - pX0;
-        const seed0 = Math.min(nPix - 1, (pY0 + Math.floor(pH * 0.1)) * aw + (pX0 + Math.floor(pW * 0.5)));
+        const topBandIndices = [];
+        const tbY1 = Math.min(pY1, pY0 + Math.max(2, Math.floor(pH * 0.2)));
+        const tbX0 = pX0 + Math.floor(pW * 0.2);
+        const tbX1 = pX0 + Math.max(tbX0 - pX0 + 1, Math.floor(pW * 0.8));
+        for (let y = pY0; y < tbY1; y++) {
+          for (let x = tbX0; x < tbX1; x++) {
+            topBandIndices.push(y * aw + x);
+          }
+        }
+        topBandIndices.sort((i1, i2) => labs[i1 * 3] - labs[i2 * 3]);
+        const seed0 = topBandIndices.length > 0 ? topBandIndices[Math.floor(topBandIndices.length / 2)] : pY0 * aw + pX0;
         centers.push([labs[seed0 * 3], labs[seed0 * 3 + 1], labs[seed0 * 3 + 2]]);
+
+        // Deterministic Mulberry32 PRNG for true k-means++ D^2 weighted sampling (resilient to 1px outliers)
+        let prngState = 0x1484c0de;
+        const nextRand = () => {
+          prngState = (prngState + 0x6d2b79f5) | 0;
+          let t = Math.imul(prngState ^ (prngState >>> 15), 1 | prngState);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+
         const minDist = new Float32Array(nPix).fill(Infinity);
         for (let c = 1; c < kColors; c++) {
           const last = centers[c - 1];
-          let farthestIdx = seed0;
-          let farthestDist = -1;
+          let sumD = 0;
           for (let i = 0; i < nPix; i++) {
             if (!validMask[i]) continue;
             const dL = labs[i * 3] - last[0];
@@ -233,17 +258,28 @@ async function main() {
             const db = labs[i * 3 + 2] - last[2];
             const d = dL * dL + da * da + db * db;
             if (d < minDist[i]) minDist[i] = d;
-            if (minDist[i] > farthestDist) {
-              farthestDist = minDist[i];
-              farthestIdx = i;
+            sumD += minDist[i];
+          }
+          let chosenIdx = seed0;
+          if (sumD > 0) {
+            let target = nextRand() * sumD;
+            for (let i = 0; i < nPix; i++) {
+              if (!validMask[i]) continue;
+              target -= minDist[i];
+              if (target <= 0) {
+                chosenIdx = i;
+                break;
+              }
             }
           }
-          centers.push([labs[farthestIdx * 3], labs[farthestIdx * 3 + 1], labs[farthestIdx * 3 + 2]]);
+          centers.push([labs[chosenIdx * 3], labs[chosenIdx * 3 + 1], labs[chosenIdx * 3 + 2]]);
         }
 
         const assign = new Uint8Array(nPix);
-        for (let iter = 0; iter < 14; iter++) {
+        for (let iter = 0; iter < 18; iter++) {
           const sums = Array.from({ length: kColors }, () => [0, 0, 0, 0]);
+          let worstPix = seed0;
+          let worstDist = -1;
           for (let i = 0; i < nPix; i++) {
             if (!validMask[i]) continue;
             const L = labs[i * 3];
@@ -261,19 +297,36 @@ async function main() {
                 best = c;
               }
             }
+            if (bestD > worstDist) {
+              worstDist = bestD;
+              worstPix = i;
+            }
             assign[i] = best;
             sums[best][0] += L;
             sums[best][1] += a;
             sums[best][2] += b;
             sums[best][3] += 1;
           }
+          let maxDelta = 0;
           for (let c = 0; c < kColors; c++) {
             if (sums[c][3] > 0) {
-              centers[c][0] = sums[c][0] / sums[c][3];
-              centers[c][1] = sums[c][1] / sums[c][3];
-              centers[c][2] = sums[c][2] / sums[c][3];
+              const nL = sums[c][0] / sums[c][3];
+              const na = sums[c][1] / sums[c][3];
+              const nb = sums[c][2] / sums[c][3];
+              const delta = Math.hypot(nL - centers[c][0], na - centers[c][1], nb - centers[c][2]);
+              if (delta > maxDelta) maxDelta = delta;
+              centers[c][0] = nL;
+              centers[c][1] = na;
+              centers[c][2] = nb;
+            } else {
+              // Re-initialize empty cluster to highest-error pixel
+              centers[c][0] = labs[worstPix * 3];
+              centers[c][1] = labs[worstPix * 3 + 1];
+              centers[c][2] = labs[worstPix * 3 + 2];
+              maxDelta = 1;
             }
           }
+          if (maxDelta < 1e-4) break;
         }
 
         // Cluster stats + bboxes in viewBox coordinates (real photo pixels only)
@@ -339,33 +392,50 @@ async function main() {
         }
         pCtx.putImageData(pImg, 0, 0);
 
-        // 2. Sobel edge strength map + horizon candidate (real photo region only)
+        // 2. 3x3 Gaussian blur -> Sobel edge strength map + signed horizon candidate (real photo region only)
+        const blur = new Float32Array(nPix);
+        for (let y = pY0; y < pY1; y++) {
+          for (let x = pX0; x < pX1; x++) {
+            const xm = Math.max(pX0, x - 1);
+            const xp = Math.min(pX1 - 1, x + 1);
+            const ym = Math.max(pY0, y - 1);
+            const yp = Math.min(pY1 - 1, y + 1);
+            blur[y * aw + x] =
+              (gray[ym * aw + xm] + 2 * gray[ym * aw + x] + gray[ym * aw + xp] +
+                2 * gray[y * aw + xm] + 4 * gray[y * aw + x] + 2 * gray[y * aw + xp] +
+                gray[yp * aw + xm] + 2 * gray[yp * aw + x] + gray[yp * aw + xp]) / 16;
+          }
+        }
         const edgeMag = new Float32Array(nPix);
-        const rowHorizEnergy = new Float32Array(ah);
+        const rowSignedGy = new Float32Array(ah);
         let maxMag = 0.0001;
         for (let y = Math.max(1, pY0 + 1); y < Math.min(ah - 1, pY1 - 1); y++) {
           for (let x = Math.max(1, pX0 + 1); x < Math.min(aw - 1, pX1 - 1); x++) {
-            const g00 = gray[(y - 1) * aw + (x - 1)];
-            const g01 = gray[(y - 1) * aw + x];
-            const g02 = gray[(y - 1) * aw + (x + 1)];
-            const g10 = gray[y * aw + (x - 1)];
-            const g12 = gray[y * aw + (x + 1)];
-            const g20 = gray[(y + 1) * aw + (x - 1)];
-            const g21 = gray[(y + 1) * aw + x];
-            const g22 = gray[(y + 1) * aw + (x + 1)];
+            const g00 = blur[(y - 1) * aw + (x - 1)];
+            const g01 = blur[(y - 1) * aw + x];
+            const g02 = blur[(y - 1) * aw + (x + 1)];
+            const g10 = blur[y * aw + (x - 1)];
+            const g12 = blur[y * aw + (x + 1)];
+            const g20 = blur[(y + 1) * aw + (x - 1)];
+            const g21 = blur[(y + 1) * aw + x];
+            const g22 = blur[(y + 1) * aw + (x + 1)];
             const gx = -g00 + g02 - 2 * g10 + 2 * g12 - g20 + g22;
             const gy = -g00 - 2 * g01 - g02 + g20 + 2 * g21 + g22;
             const m = Math.hypot(gx, gy);
             edgeMag[y * aw + x] = m;
             if (m > maxMag) maxMag = m;
-            rowHorizEnergy[y] += Math.abs(gy);
+            rowSignedGy[y] += gy;
           }
         }
         let bestRow = pY0 + Math.round(pH * 0.65);
         let bestEnergy = -1;
         for (let y = pY0 + Math.floor(pH * 0.2); y <= pY0 + Math.floor(pH * 0.85); y++) {
-          if (rowHorizEnergy[y] > bestEnergy) {
-            bestEnergy = rowHorizEnergy[y];
+          const avg3 =
+            (Math.abs(rowSignedGy[Math.max(pY0, y - 1)]) +
+              Math.abs(rowSignedGy[y]) +
+              Math.abs(rowSignedGy[Math.min(pY1 - 1, y + 1)])) / 3;
+          if (avg3 > bestEnergy) {
+            bestEnergy = avg3;
             bestRow = y;
           }
         }
@@ -514,10 +584,10 @@ async function main() {
           for (let x = pX0; x < pX1; x++) {
             const idx = y * aw + x;
             const c = clusterLab[remap[assign[idx]]];
-            // Include pixels in the same hue family (or brighter sky gradient) as the top edge
+            // Include pixels in the same hue family (guard upper luminance so night streetlights don't pollute dark sky)
             const sameCool = bgLabTop.b <= 0.02 && c.b <= 0.04;
             const nearTop = Math.hypot(c.a - bgLabTop.a, c.b - bgLabTop.b) < 0.09;
-            if (c.L >= bgLabTop.L - 0.05 && (sameCool || nearTop)) {
+            if (c.L >= bgLabTop.L - 0.05 && c.L <= bgLabTop.L + 0.25 && (sameCool || nearTop)) {
               skyL += labs[idx * 3];
               skyA += labs[idx * 3 + 1];
               skyB += labs[idx * 3 + 2];
@@ -538,7 +608,15 @@ async function main() {
             ? tame(brightest.L, brightest.a, brightest.b, 0.024, 0.91, 0.97)
             : oklabToHex(0.965, bgLab.a * 0.12, bgLab.b * 0.12);
 
+        const maxChroma = Math.max(...clusterLab.map((c) => c.C));
+        const isMonochrome = maxChroma < 0.03;
         const pool = clusterLab.map((c, idx) => ({ ...c, idx })).filter((c) => c.idx !== bgIdx);
+        const lerpLab = (x, y, t) => ({
+          L: x.L * (1 - t) + y.L * t,
+          a: x.a * (1 - t) + y.a * t,
+          b: x.b * (1 - t) + y.b * t,
+          C: Math.hypot(x.a * (1 - t) + y.a * t, x.b * (1 - t) + y.b * t),
+        });
         const takeBest = (scoreFn, fallback) => {
           if (pool.length === 0) return fallback;
           let bestI = 0;
@@ -553,30 +631,46 @@ async function main() {
           return pool.splice(bestI, 1)[0];
         };
 
-        // --art-5: darkest anchor (foreground trees / deep water / ground)
-        const c5 = takeBest((c) => -c.L, bgLab);
-        const art5Hex = tame(c5.L, c5.a, c5.b, 0.11, 0.25, 0.54);
+        let art1Hex, art2Hex, art3Hex, art4Hex, art5Hex, c5;
+        const art5MinL = bgLab.L < 0.3 ? Math.max(0.1, bgLab.L - 0.05) : 0.25;
 
-        // --art-2: warmest / most chromatic focal accent (terracotta / torii / stone)
-        const c2 = takeBest((c) => (c.a > 0 ? 1.5 : 0) + (c.b > 0 ? 0.8 : 0) + c.C * 8, c5);
-        const art2Hex = tame(c2.L, c2.a, c2.b, 0.15, 0.45, 0.74);
+        if (isMonochrome) {
+          // Monochrome / B&W photo: assign evenly spaced lightness steps across --art-1..5
+          const monoSorted = [...clusterLab].sort((x, y) => x.L - y.L);
+          const darkEnd = monoSorted[0];
+          const lightEnd = monoSorted[monoSorted.length - 1];
+          const sampleMono = (t) => lerpLab(darkEnd, lightEnd, t);
+          c5 = sampleMono(0.05);
+          art5Hex = tame(c5.L, c5.a, c5.b, 0.02, art5MinL, 0.42);
+          const m4 = sampleMono(0.32);
+          art4Hex = tame(m4.L, m4.a, m4.b, 0.02, 0.44, 0.62);
+          const m2 = sampleMono(0.54);
+          art2Hex = tame(m2.L, m2.a, m2.b, 0.02, 0.56, 0.72);
+          const m3 = sampleMono(0.72);
+          art3Hex = tame(m3.L, m3.a, m3.b, 0.02, 0.68, 0.82);
+          const m1 = sampleMono(0.86);
+          art1Hex = tame(m1.L, m1.a, m1.b, 0.02, 0.76, 0.89);
+        } else {
+          // --art-5: darkest anchor (foreground trees / deep water / ground)
+          c5 = takeBest((c) => -c.L, { L: Math.max(0.14, bgLab.L - 0.2), a: bgLab.a * 0.4, b: bgLab.b * 0.4, C: bgLab.C * 0.4 });
+          art5Hex = tame(c5.L, c5.a, c5.b, 0.11, art5MinL, 0.54);
 
-        // --art-4: coolest / blue-slate mid-tone (mountains / water / dome)
-        const c4 = takeBest((c) => (c.b < 0 ? 1.4 : 0) + (c.a < 0 ? 0.7 : 0) - Math.abs(c.L - 0.62), bgLab);
-        const art4Hex = tame(c4.L, c4.a, c4.b, 0.11, 0.48, 0.76);
+          // --art-2: warmest / most chromatic focal accent (terracotta / torii / stone)
+          const c2 = takeBest((c) => (c.a > 0 ? 1.5 : 0) + (c.b > 0 ? 0.8 : 0) + c.C * 8, lerpLab(c5, bgLab, 0.45));
+          art2Hex = tame(c2.L, c2.a, c2.b, 0.15, 0.45, 0.74);
 
-        // --art-3: warm-light / amber highlight
-        const c3 = takeBest((c) => (c.b > 0 ? 1.2 : 0) + c.L + c.C * 3, c2);
-        const art3Hex = tame(c3.L, c3.a, c3.b, 0.13, 0.58, 0.84);
+          // --art-4: coolest / blue-slate mid-tone (mountains / water / dome)
+          const c4 = takeBest((c) => (c.b < 0 ? 1.4 : 0) + (c.a < 0 ? 0.7 : 0) - Math.abs(c.L - 0.62), lerpLab(c5, bgLab, 0.65));
+          art4Hex = tame(c4.L, c4.a, c4.b, 0.11, 0.48, 0.76);
 
-        // --art-1: remaining mid-light soft accent (or harmonized blend)
-        const c1 = takeBest((c) => c.L + c.C * 2, {
-          L: (bgLab.L + c2.L) / 2,
-          a: c2.a * 0.6,
-          b: c2.b * 0.4,
-          C: c2.C * 0.6,
-        });
-        const art1Hex = tame(c1.L, c1.a, c1.b, 0.12, 0.62, 0.85);
+          // --art-3: warm-light / amber highlight
+          const c3 = takeBest((c) => (c.b > 0 ? 1.2 : 0) + c.L + c.C * 3, lerpLab(c2, { L: 0.82, a: c2.a * 0.7, b: Math.max(0.03, c2.b) }, 0.45));
+          art3Hex = tame(c3.L, c3.a, c3.b, 0.13, 0.58, 0.84);
+
+          // --art-1: remaining mid-light soft accent (or harmonized blend)
+          const c1 = takeBest((c) => c.L + c.C * 2, lerpLab(bgLab, c2, 0.35));
+          art1Hex = tame(c1.L, c1.a, c1.b, 0.12, 0.62, 0.85);
+        }
 
         // --art-shade-ink: colored shadow ink from the photo's darkest chromatic cluster
         const chromatic = [...clusterLab].filter((c) => c.C >= 0.03).sort((x, y) => x.L - y.L);

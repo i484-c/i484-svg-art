@@ -5,12 +5,14 @@ import { PALETTES, STANDARD_PALETTE_KEYS, applyPalette, extractShadeRatios, hexT
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 import { analyzeCraftAndAdjacency, analyzePhotoMatch } from './lib/qa-vision.mjs';
-import { extractTargetBgRgb, parseViewBox, photoToDataUrl, wrapSvgIframe, writeDataUrlPng } from './lib/svg-utils.mjs';
+import { escapeHtmlAttr, extractTargetBgRgb, parseViewBox, photoToDataUrl, wrapSvgIframe, writeDataUrlPng } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
   const opts = {
     outDir: '.qa-output',
     photo: null,
+    fit: 'cover',
+    strictVision: false,
     single: false,
     context: false,
     allowCustomViewBox: false,
@@ -24,20 +26,31 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--out' || a === '-o') opts.outDir = argv[++i];
-    else if (a === '--photo') opts.photo = argv[++i];
+    const nextVal = () => {
+      if (i + 1 >= argv.length) throw new Error(`Missing value for flag "${a}"`);
+      return argv[++i];
+    };
+    if (a === '--out' || a === '-o') opts.outDir = nextVal();
+    else if (a === '--photo') opts.photo = nextVal();
+    else if (a === '--fit') opts.fit = nextVal();
+    else if (a === '--strict-vision') opts.strictVision = true;
+    else if (a === '--no-strict-vision') opts.strictVision = false;
     else if (a === '--single') opts.single = true;
     else if (a === '--context') opts.context = true;
     else if (a === '--custom') opts.allowCustomViewBox = true;
-    else if (a === '--palettes') opts.palettes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+    else if (a === '--palettes') opts.palettes = nextVal().split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--thumb-palettes') {
-      const val = argv[++i];
+      const val = nextVal();
       opts.thumbPalettes = val === '2' ? ['warm-ivory', 'deep-teal'] : val === 'all' ? STANDARD_PALETTE_KEYS : val.split(',').map((s) => s.trim());
-    } else if (a === '--min-negative-space') opts.minNegativeSpace = Number(argv[++i]);
-    else if (a === '--safe-area') opts.safeArea = argv[++i];
-    else if (a === '--max-safe-area-ink') opts.maxSafeAreaInk = Number(argv[++i]);
-    else if (a === '--min-contrast-l') opts.minContrastL = Number(argv[++i]);
-    else if (!a.startsWith('--')) opts.files.push(a);
+    } else if (a === '--min-negative-space') opts.minNegativeSpace = Number(nextVal());
+    else if (a === '--safe-area') opts.safeArea = nextVal();
+    else if (a === '--max-safe-area-ink') opts.maxSafeAreaInk = Number(nextVal());
+    else if (a === '--min-contrast-l') opts.minContrastL = Number(nextVal());
+    else if (a.startsWith('-')) throw new Error(`Unknown flag "${a}"`);
+    else opts.files.push(a);
+  }
+  if (!['cover', 'source', 'extend'].includes(opts.fit)) {
+    throw new Error(`Invalid --fit "${opts.fit}". Use cover, source, or extend.`);
   }
   return opts;
 }
@@ -96,7 +109,7 @@ function buildContextPreviewHtml(svgSource, name) {
 </style>
 </head>
 <body>
-  <h1>Context Preview: ${name}</h1>
+  <h1>Context Preview: ${escapeHtmlAttr(name)}</h1>
   <div class="top-row">
     <div class="card">
       <div class="section-label">Web Hero — Desktop (1440×900, xMidYMid slice)</div>
@@ -134,8 +147,9 @@ function buildContextPreviewHtml(svgSource, name) {
 </html>`;
 }
 
-function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = null) {
+function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = null, fit = 'cover') {
   const activePalettes = photoDataUrl ? palettes.slice(0, 3) : palettes.slice(0, 4);
+  const imgFit = fit === 'cover' ? 'cover' : 'contain';
   const svgPanels = activePalettes
     .map((key) => `<div class="panel">${wrapSvgIframe(applyPalette(svgSource, key, { bake: false }))}</div>`)
     .join('\n');
@@ -153,7 +167,7 @@ function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = 
   body { background: #ffffff; padding: 12px; }
   .grid { display: grid; grid-template-columns: ${panelW}px ${panelW}px; gap: 12px; }
   .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #1e1e1c; }
-  .panel img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: ${imgFit}; }
   .tag {
     position: absolute; left: 12px; top: 12px;
     background: rgba(20, 20, 20, 0.72); color: #fff;
@@ -168,7 +182,8 @@ function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = 
 </html>`;
 }
 
-function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null) {
+function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null, fit = 'cover') {
+  const imgFit = fit === 'cover' ? 'cover' : 'contain';
   const panels = photoDataUrl
     ? `<div class="panel"><img src="${photoDataUrl}" alt="Reference photo" /><span class="tag">SOURCE PHOTO</span></div>
        <div class="panel">${wrapSvgIframe(svgSource)}</div>`
@@ -184,7 +199,7 @@ function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null) 
   body { background: #ffffff; padding: 12px; }
   .grid { display: grid; grid-template-columns: ${cols}; gap: 12px; }
   .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #1e1e1c; }
-  .panel img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: ${imgFit}; }
   .tag {
     position: absolute; left: 12px; top: 12px;
     background: rgba(20, 20, 20, 0.72); color: #fff;
@@ -229,16 +244,17 @@ function buildThumbGridHtml(entries, thumbPalettes) {
 }
 
 function checkPaletteContrast(svgSource, name, palettes, minContrastL) {
-  const usedBaseTokens = new Set();
-  for (const m of svgSource.matchAll(/var\(\s*(--art-(?:light|[1-5]))(?:-shade)?\b/g)) {
-    usedBaseTokens.add(m[1]);
+  const usedTokens = new Set();
+  for (const m of svgSource.matchAll(/var\(\s*(--art-(?:light|[1-5])(?:-shade)?)\b/g)) {
+    usedTokens.add(m[1]);
   }
   const ratios = extractShadeRatios(svgSource);
   const warnings = [];
   for (const pk of palettes) {
     const tokens = resolveTokens(pk, ratios);
     const bgL = hexToOklabL(tokens['--art-bg']);
-    for (const tok of usedBaseTokens) {
+    for (const tok of usedTokens) {
+      if (!tokens[tok]) continue;
       const tokL = hexToOklabL(tokens[tok]);
       const deltaL = Math.abs(tokL - bgL);
       if (deltaL < minContrastL) {
@@ -384,6 +400,13 @@ async function main() {
 
   const chromium = loadPlaywright();
   const browser = await chromium.launch();
+  const cleanup = async () => {
+    try { await browser.close(); } catch { /* ignore */ }
+  };
+  const onSignal = () => { cleanup().finally(() => process.exit(130)); };
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+
   const printChecks = [];
   const metrics = [];
   const themeChecks = [];
@@ -401,34 +424,38 @@ async function main() {
         const vw = photoDataUrl ? panelW * 2 + 36 : panelW + 24;
         const vh = panelH + 24;
         await page.setViewportSize({ width: vw, height: vh });
-        await page.setContent(buildSingleCompareHtml(entry.svg, panelW, panelH, photoDataUrl), { waitUntil: 'load' });
-        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh } });
+        await page.setContent(buildSingleCompareHtml(entry.svg, panelW, panelH, photoDataUrl, opts.fit), { waitUntil: 'load', timeout: 30000 });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh }, timeout: 30000 });
       } else {
         const vw = panelW * 2 + 36;
         const vh = panelH * 2 + 36;
         await page.setViewportSize({ width: vw, height: vh });
-        await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, panelW, panelH, photoDataUrl), { waitUntil: 'load' });
-        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh } });
+        await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, panelW, panelH, photoDataUrl, opts.fit), { waitUntil: 'load', timeout: 30000 });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh }, timeout: 30000 });
       }
     }
 
     // 2. 320px thumbnail grid (all 4 palettes by default)
     const thumbW = opts.thumbPalettes.length * 320 + (opts.thumbPalettes.length - 1) * 16 + 40;
     await page.setViewportSize({ width: thumbW, height: 600 });
-    await page.setContent(buildThumbGridHtml(entries, opts.thumbPalettes), { waitUntil: 'load' });
-    await page.screenshot({ path: path.join(outDir, 'thumbnails-check.png'), fullPage: true });
+    await page.setContent(buildThumbGridHtml(entries, opts.thumbPalettes), { waitUntil: 'load', timeout: 30000 });
+    await page.screenshot({ path: path.join(outDir, 'thumbnails-check.png'), fullPage: true, timeout: 30000 });
 
     // 3. Quantitative metrics, safe-area gate, craft/sliver-gap & adjacency checks, photo overlay QA, theme reactivity, OKLab contrast
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const entry of entries) {
+      const xmlWellFormedOk = await page.evaluate((src) => {
+        const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+        return !doc.querySelector('parsererror');
+      }, entry.svg);
       const m = await computeCanvasMetrics(page, entry.svg, entry.vb, opts.safeArea);
       const craft = await analyzeCraftAndAdjacency(page, entry.svg, entry.vb, opts.minContrastL);
       const negativeSpacePass = m.negativeSpaceRatio >= opts.minNegativeSpace;
       const safeAreaPass = m.safeAreaInkDensity === null || m.safeAreaInkDensity <= opts.maxSafeAreaInk;
-      metrics.push({ name: entry.name, ...m, ...craft, negativeSpacePass, safeAreaPass });
+      metrics.push({ name: entry.name, xmlWellFormedOk, ...m, ...craft, negativeSpacePass, safeAreaPass });
 
       if (photoDataUrl) {
-        const pm = await analyzePhotoMatch(page, entry.svg, photoDataUrl, entry.vb);
+        const pm = await analyzePhotoMatch(page, entry.svg, photoDataUrl, entry.vb, { fit: opts.fit });
         photoChecks.push({ name: entry.name, ...pm.metrics });
         writeDataUrlPng(path.join(outDir, `${entry.name}-overlay.png`), pm.overlayPng);
       }
@@ -442,19 +469,19 @@ async function main() {
     // 4. @media print check & print screenshot for ALL input files
     await page.emulateMedia({ media: 'print' });
     for (const entry of entries) {
-      const pw = Math.round(entry.vb.width);
-      const ph = Math.round(entry.vb.height);
+      const pw = Math.max(1, Math.round(entry.vb.width));
+      const ph = Math.max(1, Math.round(entry.vb.height));
       await page.setViewportSize({ width: pw, height: ph });
       await page.setContent(
         `<!doctype html><html><body style="margin:0">${applyPalette(entry.svg, 'deep-teal', { bake: false })}</body></html>`,
-        { waitUntil: 'load' },
+        { waitUntil: 'load', timeout: 30000 },
       );
       const grainDisplay = await page.evaluate(() => {
         const el = document.querySelector('.art-grain');
         return el ? getComputedStyle(el).display : 'none';
       });
       printChecks.push({ name: entry.name, grainDisplay });
-      await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph } });
+      await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph }, timeout: 30000 });
     }
 
     // 5. Real-world context preview (--context): desktop/mobile hero, OGP full/small, 16:9 slide overlay
@@ -462,13 +489,24 @@ async function main() {
       await page.emulateMedia({ media: 'screen' });
       await page.setViewportSize({ width: 1520, height: 980 });
       for (const entry of entries) {
-        await page.setContent(buildContextPreviewHtml(entry.svg, entry.name), { waitUntil: 'load' });
-        await page.screenshot({ path: path.join(outDir, `${entry.name}-context.png`), fullPage: true });
+        await page.setContent(buildContextPreviewHtml(entry.svg, entry.name), { waitUntil: 'load', timeout: 30000 });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-context.png`), fullPage: true, timeout: 30000 });
       }
     }
   } finally {
-    await browser.close();
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+    await cleanup();
   }
+
+  const visionGatesPass =
+    !opts.strictVision ||
+    (metrics.every((m) => m.sliverGapCount === 0) &&
+      photoChecks.every(
+        (p) =>
+          (p.missingMassRegions?.length ?? 0) === 0 &&
+          Object.values(p.edgeBoundary || {}).every((eb) => eb.match),
+      ));
 
   const report = {
     thresholds: {
@@ -476,6 +514,8 @@ async function main() {
       safeArea: opts.safeArea,
       maxSafeAreaInk: opts.maxSafeAreaInk,
       minContrastL: opts.minContrastL,
+      fit: opts.fit,
+      strictVision: opts.strictVision,
     },
     lint: entries.map((e) => e.lint),
     metrics,
@@ -485,9 +525,10 @@ async function main() {
     printChecks,
     allPassed:
       entries.every((e) => e.lint.pass) &&
-      metrics.every((m) => m.imgStandaloneOk && m.negativeSpacePass && m.safeAreaPass) &&
+      metrics.every((m) => m.xmlWellFormedOk && m.imgStandaloneOk && m.negativeSpacePass && m.safeAreaPass) &&
       themeChecks.every((t) => t.bgMatchesDeepTeal && t.shadeTracksHost) &&
-      printChecks.every((p) => p.grainDisplay === 'none'),
+      printChecks.every((p) => p.grainDisplay === 'none') &&
+      visionGatesPass,
   };
   fs.writeFileSync(path.join(outDir, 'qa-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));

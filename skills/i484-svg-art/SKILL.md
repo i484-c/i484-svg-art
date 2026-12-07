@@ -28,6 +28,18 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
 
 ---
 
+## モード別優先順位（Precedence Hierarchy）
+
+制作モードによって制約の優先順位が異なります。相反する要件が出た場合は以下の順で解決します。
+
+| モード | 最優先（1） | 次点（2） | 3 番目（3） |
+|---|---|---|---|
+| **新規作画モード**（スライド・ヒーロー・空状態） | 余白 30〜45%・Safe Area 確保 | 標準 4 パレット互換 | シェイプ数目安（55〜100） |
+| **参照写真変換モード**（Reference-to-SVG） | Strict Crop Fidelity（4 辺・視点・比率厳守） | Photo-Derived Palette 忠実再現 | 空 30% ルール免除（`--photo` 時） |
+| **構図再設計モード**（超密集街並み等の Recovery #2） | 象徴モチーフ 1〜4 点への大胆な引き算 | 余白 30〜45%・強いシルエット | Strict Crop Fidelity を明示解除 |
+
+---
+
 ## 制作ワークフロー（5 ステップ）
 
 ### Step 1: 要件・プリセット・構図設計
@@ -64,11 +76,24 @@ node <skill-dir>/scripts/prep-ref.mjs --photo path/to/ref.jpg --preset 16:9 --fi
 4. 光源方向の統一と 2 トーン分割：右または左のどちらか一方に光源を固定し、すべての立体を「明面＋影面」に分割する（煽り構図では軒裏・下面の影面を大きく見せる）。
 5. トークン再マッピング（数値候補×視覚判断）：元の色数を 5〜6 色のセマンティックトークン（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）へ割り当てる。`ref-palette.json` は OKLab 統計から出した **初期候補** として扱い、昼／夜の明るさやモチーフ別の色対応（例：面積の広い芝生が主役建築の `--art-2` を奪っていないか）は必ず視覚で確認・補正してから採用する。
 
+### Step 2.5: 座標・光源・レイヤー設計メモ（Blueprint）
+いきなり SVG XML を書き始めず、着手前に以下 4 点をメモ（または思考内）で確定させます。
+1. **光源方向と明暗面マッピング**：左／右のどちらから光が当たるかを 1 方向に固定し、全立体の明面・影面トークンを割り当てる（全幅影面を先に敷き、明面を重ねて 0px シームを防ぐ）。
+2. **`horizonY` 基準のパース傾き符号**：`y < horizonY` にある屋根・軒線は消失点へ向かって下がり、`y > horizonY` にある基壇・水面線は消失点へ向かって上がる。
+3. **80/40 グリッド読取座標と 4 辺 Bleed**：`ref-guide-sheet.png` から主役の頂点・地平線・4 辺断ち切り座標を読み取る。
+4. **8 層固定の Z-order `<g>` 構造**：`L0 空` → `L1 遠景・山並み` → `L1b 水面・反射` → `L2 連続ベースシルエット` → `L2b 主役立体（影→明）` → `L3 建築リズム（アーチ・リブ・落ち影）` → `L4 前景・着地` → `.art-grain`。
+
 ### Step 3: 雛形生成とマスター SVG の執筆
 まず `new-art.mjs` で規約準拠の雛形（ルート属性・`--_art-*-shade` の `@supports` ブロック・印刷安全な紙グレイン）を生成してから、プレースホルダー部分を作品本体へ書き換えます。
 
 ```bash
+# プリセットから作成
 node <skill-dir>/scripts/new-art.mjs --preset 16:9 --ns hero --out path/to/art.svg
+
+# 参照ガイド（ref-guide.json）から元写真比率と Photo-Derived Palette をそのまま取り込む場合
+node <skill-dir>/scripts/new-art.mjs --guide .ref-guide/ref-guide.json --ns msm --out path/to/art.svg
+# またはカスタム viewBox と ref-palette.json を個別指定
+node <skill-dir>/scripts/new-art.mjs --viewbox 1280x960 --palette .ref-guide/ref-palette.json --ns msm --out path/to/art.svg
 ```
 
 [references/styles/editorial-geo.md](references/styles/editorial-geo.md) と [references/token-contract.md](references/token-contract.md) に従い、純粋な `.svg` を仕上げます。
@@ -80,20 +105,28 @@ node <skill-dir>/scripts/new-art.mjs --preset 16:9 --ns hero --out path/to/art.s
 生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します。以下のコマンドはこのスキル（`SKILL.md`）があるディレクトリを `<skill-dir>` として、呼び出し側プロジェクトのルートからそのまま実行できます。
 
 ```bash
-# 1. 構造リント（viewBox, フォールバックHEX, ID整合, 禁止stroke, 印刷安全）
-node <skill-dir>/scripts/lint-svg.mjs path/to/art.svg
+# 1. 構造リント（元写真比率などカスタム viewBox は --custom を付与）
+node <skill-dir>/scripts/lint-svg.mjs --custom path/to/art.svg
 
 # 2. Playwright で 4 パレット比較シート・320px サムネ・@media print をレンダリング
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output path/to/art.svg
+# 拡張パレットを含めて検証する場合
+node <skill-dir>/scripts/render-qa.mjs --out .qa-output --palettes risograph,twilight,midnight,warm-ivory path/to/art.svg
 
-# 参照写真がある場合は元写真＋1 パレットの 1:1 比較＋半透明オーバーレイ・差分ヒートマップ（*-overlay.png）
-node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single path/to/art.svg
+# 参照写真がある場合は元写真＋1 パレット比較＋オーバーレイ・差分ヒートマップ（--fit は prep-ref と揃える）
+node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --fit source --single --strict-vision path/to/art.svg
 
 # 実利用プレビュー（Web ヒーロー Desktop/Mobile・OGP・16:9 スライド見出し重ね）
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output --single --context path/to/art.svg
 ```
 
 > `render-qa.mjs` は、環境変数 `PLAYWRIGHT_MODULE` → スキル自身 → 呼び出し元カレントディレクトリ（`process.cwd()`）→ `npm root -g` の順で Playwright を自動探索します。見つからない場合は `npm install -D playwright-chromium && npx playwright install chromium` を実行してください。
+
+#### 定量ゲート（`qa-report.json`）と反復終了条件（最大 3 回）
+- `lint.pass === true`（ERROR 0・意図しない WARN 0）
+- `negativeSpaceRatio >= 0.30`（新規作画時）／`sliverGapCount === 0`（背面重ね化で隙間を解消）
+- `--photo` 時：`missingMassRegions.length === 0`（検出時は連続ベースシルエットを拡張）、`edgeBoundary` 4 辺一致、`topDiffHints` 上位セルを優先修正。
+- 修正ループは最大 3 反復までとし、収束しない場合は構図方針をユーザーへ相談する。
 
 生成された `*-sheet.png` と `thumbnails-check.png` を目視確認し、以下の **5 軸の視覚 QA 基準** で厳格に判定します（1 つでも FAIL があれば不合格として修正し再レンダリングします）。
 
@@ -132,4 +165,4 @@ node <skill-dir>/scripts/export-png.mjs --in art.svg --out ogp.png --preset ogp 
 
 - v1 スタイル造形文法・AI-slop 禁止リスト：[references/styles/editorial-geo.md](references/styles/editorial-geo.md)
 - CSS 変数トークン契約・影色互換・プリセット・印刷安全：[references/token-contract.md](references/token-contract.md)
-- 標準 4 パレット定義と配色カスタマイズ：[references/palettes.md](references/palettes.md)
+- 標準 4＋拡張 3 パレット定義と配色カスタマイズ：[references/palettes.md](references/palettes.md)

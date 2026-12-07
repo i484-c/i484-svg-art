@@ -5,13 +5,24 @@
  * 3. Actually-adjacent color contrast warnings (boundary-length weighted OKLab deltaL)
  */
 
-import { extractTargetBgRgb } from './svg-utils.mjs';
+import { extractTargetBgRgb, stripGrainFromSvg } from './svg-utils.mjs';
 
-export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
+function stripCanvasBgForAlphaMask(svgSource) {
+  let out = stripGrainFromSvg(svgSource);
+  // Remove only the first canvas-filling --art-bg rect so the remaining artwork renders over transparent alpha
+  out = out.replace(
+    /<rect\b[^>]*\bfill=(?:"var\(\s*--art-bg\b[^"]*"|'var\(\s*--art-bg\b[^']*')[^>]*(?:\/>|>[\s\S]*?<\/rect>)/i,
+    '',
+  );
+  return out;
+}
+
+export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb, { fit = 'cover' } = {}) {
   const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
+  const fgSvgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(stripCanvasBgForAlphaMask(svgSource))}`;
   const targetBg = extractTargetBgRgb(svgSource);
   return page.evaluate(
-    async ({ svgUrl, photoUrl, vbW, vbH, bg }) => {
+    async ({ svgUrl, fgSvgUrl, photoUrl, vbW, vbH, bg, fitMode }) => {
       const loadImg = (src) =>
         new Promise((resolve, reject) => {
           const im = new Image();
@@ -20,25 +31,42 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
           im.src = src;
         });
 
-      const [photoImg, svgImg] = await Promise.all([loadImg(photoUrl), loadImg(svgUrl)]);
+      const [photoImg, svgImg, fgSvgImg] = await Promise.all([loadImg(photoUrl), loadImg(svgUrl), loadImg(fgSvgUrl)]);
 
-      function drawPhotoCover(ctx, cw, ch) {
+      function drawPhotoFitted(ctx, cw, ch) {
         const srcW = photoImg.naturalWidth;
         const srcH = photoImg.naturalHeight;
         const srcRatio = srcW / srcH;
         const dstRatio = cw / ch;
-        let sx = 0;
-        let sy = 0;
-        let sw = srcW;
-        let sh = srcH;
-        if (srcRatio > dstRatio) {
-          sw = srcH * dstRatio;
-          sx = (srcW - sw) / 2;
+        if (fitMode === 'cover') {
+          let sx = 0;
+          let sy = 0;
+          let sw = srcW;
+          let sh = srcH;
+          if (srcRatio > dstRatio) {
+            sw = srcH * dstRatio;
+            sx = (srcW - sw) / 2;
+          } else {
+            sh = srcW / dstRatio;
+            sy = (srcH - sh) / 2;
+          }
+          ctx.drawImage(photoImg, sx, sy, sw, sh, 0, 0, cw, ch);
+        } else if (fitMode === 'extend') {
+          let dw = cw;
+          let dh = ch;
+          let dx = 0;
+          let dy = 0;
+          if (srcRatio > dstRatio) {
+            dh = cw / srcRatio;
+            dy = (ch - dh) / 2;
+          } else {
+            dw = ch * srcRatio;
+            dx = (cw - dw) / 2;
+          }
+          ctx.drawImage(photoImg, 0, 0, srcW, srcH, dx, dy, dw, dh);
         } else {
-          sh = srcW / dstRatio;
-          sy = (srcH - sh) / 2;
+          ctx.drawImage(photoImg, 0, 0, srcW, srcH, 0, 0, cw, ch);
         }
-        ctx.drawImage(photoImg, sx, sy, sw, sh, 0, 0, cw, ch);
       }
 
       // 1. Analysis buffers (~160px on longer side)
@@ -51,7 +79,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       pCan.width = aw;
       pCan.height = ah;
       const pCtx = pCan.getContext('2d');
-      drawPhotoCover(pCtx, aw, ah);
+      drawPhotoFitted(pCtx, aw, ah);
       const pData = pCtx.getImageData(0, 0, aw, ah).data;
 
       const sCan = document.createElement('canvas');
@@ -60,6 +88,13 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       const sCtx = sCan.getContext('2d');
       sCtx.drawImage(svgImg, 0, 0, aw, ah);
       const sData = sCtx.getImageData(0, 0, aw, ah).data;
+
+      const fgCan = document.createElement('canvas');
+      fgCan.width = aw;
+      fgCan.height = ah;
+      const fgCtx = fgCan.getContext('2d');
+      fgCtx.drawImage(fgSvgImg, 0, 0, aw, ah);
+      const fgData = fgCtx.getImageData(0, 0, aw, ah).data;
 
       const toLuma = (data) => {
         const out = new Float32Array(nPix);
@@ -311,19 +346,14 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
         }
       }
 
-      const bgR = bg ? bg[0] : sData[0];
-      const bgG = bg ? bg[1] : sData[1];
-      const bgB = bg ? bg[2] : sData[2];
+      // Use alpha channel of background-stripped SVG for sky/foreground separation (immune to gradient sky & paper grain)
       const sSky = new Uint8Array(nPix);
       let skyInter = 0;
       let skyUnion = 0;
       const missingMask = new Uint8Array(nPix);
       let missingCount = 0;
       for (let i = 0; i < nPix; i++) {
-        const isSvgBg =
-          Math.abs(sData[i * 4] - bgR) <= 7 &&
-          Math.abs(sData[i * 4 + 1] - bgG) <= 7 &&
-          Math.abs(sData[i * 4 + 2] - bgB) <= 7;
+        const isSvgBg = fgData[i * 4 + 3] <= 16;
         if (isSvgBg) sSky[i] = 1;
         if (pSky[i] && sSky[i]) skyInter++;
         if (pSky[i] || sSky[i]) skyUnion++;
@@ -410,7 +440,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       // Left panel: photo + 48% SVG overlay
       ctx.save();
       ctx.translate(pad, headerH + pad);
-      drawPhotoCover(ctx, panelW, panelH);
+      drawPhotoFitted(ctx, panelW, panelH);
       ctx.globalAlpha = 0.48;
       ctx.drawImage(svgImg, 0, 0, panelW, panelH);
       ctx.globalAlpha = 1;
@@ -493,7 +523,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
         overlayPng: sheet.toDataURL('image/png'),
       };
     },
-    { svgUrl: svgDataUrl, photoUrl: photoDataUrl, vbW: vb.width, vbH: vb.height, bg: targetBg },
+    { svgUrl: svgDataUrl, fgSvgUrl: fgSvgDataUrl, photoUrl: photoDataUrl, vbW: vb.width, vbH: vb.height, bg: targetBg, fitMode: fit },
   );
 }
 
@@ -506,7 +536,7 @@ export async function analyzeCraftAndAdjacency(page, svgSource, vb, minContrastL
   const targetBg = extractTargetBgRgb(svgSource);
 
   return page.evaluate(
-    async ({ url, w, h, bg, minDeltaL }) => {
+    async ({ url, w, h, vbX, vbY, vbW, vbH, bg, minDeltaL }) => {
       const img = new Image();
       img.src = url;
       await new Promise((resolve, reject) => {
@@ -575,11 +605,17 @@ export async function analyzeCraftAndAdjacency(page, svgSource, vb, minContrastL
         const area = tail;
         const bw = maxX - minX + 1;
         const bh = maxY - minY + 1;
-        // Sliver gap: interior island, small area (2..24 px), and thin (min dimension <= 3px)
-        if (!touchesBorder && area >= 2 && area <= 24 && Math.min(bw, bh) <= 3) {
+        // Sliver gap: thin background crack (min dimension <= 3px, area 2..120px, including long join seams or narrow border cracks)
+        if (area >= 2 && area <= 120 && Math.min(bw, bh) <= 3 && (!touchesBorder || area <= 48)) {
           sliverGapCount++;
           if (sliverSamples.length < 5) {
-            sliverSamples.push({ x: minX, y: minY, w: bw, h: bh, area });
+            sliverSamples.push({
+              x: Math.round(vbX + (minX / w) * vbW),
+              y: Math.round(vbY + (minY / h) * vbH),
+              w: Math.max(1, Math.round((bw / w) * vbW)),
+              h: Math.max(1, Math.round((bh / h) * vbH)),
+              area,
+            });
           }
         }
       }
@@ -645,6 +681,6 @@ export async function analyzeCraftAndAdjacency(page, svgSource, vb, minContrastL
         adjacentLowContrastTop: lowContrastBoundaries.slice(0, 3),
       };
     },
-    { url: svgDataUrl, w: 640, h: Math.max(120, Math.round(640 / vb.ratio)), bg: targetBg, minDeltaL: minContrastL },
+    { url: svgDataUrl, w: 640, h: Math.max(120, Math.round(640 / vb.ratio)), vbX: vb.x, vbY: vb.y, vbW: vb.width, vbH: vb.height, bg: targetBg, minDeltaL: minContrastL },
   );
 }

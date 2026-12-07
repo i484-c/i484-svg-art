@@ -14,20 +14,33 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--in' || a === '-i') opts.inFile = argv[++i];
-    else if (a === '--out' || a === '-o') opts.outFile = argv[++i];
-    else if (a === '--palette' || a === '-p') opts.palette = argv[++i];
-    else if (a === '--ns') opts.ns = argv[++i];
+    const nextVal = () => {
+      if (i + 1 >= argv.length) throw new Error(`Missing value for flag "${a}"`);
+      return argv[++i];
+    };
+    if (a === '--in' || a === '-i') opts.inFile = nextVal();
+    else if (a === '--out' || a === '-o') opts.outFile = nextVal();
+    else if (a === '--palette' || a === '-p') opts.palette = nextVal();
+    else if (a === '--ns') opts.ns = nextVal();
     else if (a === '--bake') opts.bake = true;
+    else if (a === '--no-bake') opts.bake = false;
     else if (a === '--strip-grain') opts.stripGrain = true;
+    else if (a.startsWith('-')) throw new Error(`Unknown flag "${a}"`);
   }
   return opts;
 }
 
-const opts = parseArgs(process.argv.slice(2));
+let opts;
+try {
+  opts = parseArgs(process.argv.slice(2));
+} catch (err) {
+  console.error(err.message);
+  process.exit(2);
+}
+
 if (!opts.inFile || !opts.outFile) {
   console.error(
-    `Usage: node scripts/bake-svg.mjs --in <src.svg> --out <dest.svg> [--palette ${PALETTE_KEYS.join('|')}] [--bake] [--ns <prefix>] [--strip-grain]`,
+    `Usage: node scripts/bake-svg.mjs --in <src.svg> --out <dest.svg> [--palette ${PALETTE_KEYS.join('|')}|ref-palette.json] [--bake] [--ns <prefix>] [--strip-grain]`,
   );
   process.exit(2);
 }

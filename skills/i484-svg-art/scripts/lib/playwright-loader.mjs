@@ -15,8 +15,13 @@ function tryRequire(req, modName) {
 }
 
 function getGlobalNodeModules() {
+  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   try {
-    return execFileSync('npm', ['root', '-g'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync(npmBin, ['root', '-g'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 5000,
+    }).trim();
   } catch {
     return null;
   }
@@ -25,7 +30,7 @@ function getGlobalNodeModules() {
 /**
  * Resolve Playwright's `chromium` launcher without any hardcoded host paths.
  * Search order:
- *   1. process.env.PLAYWRIGHT_MODULE
+ *   1. process.env.PLAYWRIGHT_MODULE (explicit; relative paths resolved from process.cwd(); fails fast if invalid)
  *   2. Skill's own directory / ancestors (import.meta.url)
  *   3. Caller's working directory (process.cwd())
  *   4. Global npm root (`npm root -g`)
@@ -33,10 +38,20 @@ function getGlobalNodeModules() {
 export function loadPlaywright() {
   const selfReq = createRequire(import.meta.url);
 
-  // 1. Explicit env var
+  // 1. Explicit env var — resolve relative paths from process.cwd() and fail fast with cause
   if (process.env.PLAYWRIGHT_MODULE) {
-    const found = tryRequire(selfReq, process.env.PLAYWRIGHT_MODULE);
-    if (found) return found;
+    const spec = process.env.PLAYWRIGHT_MODULE;
+    const resolved =
+      spec.startsWith('.') || spec.includes('/') || spec.includes('\\')
+        ? path.resolve(process.cwd(), spec)
+        : spec;
+    try {
+      const pw = selfReq(resolved);
+      if (pw?.chromium) return pw.chromium;
+      throw new Error(`Module "${resolved}" does not export a Playwright chromium launcher`);
+    } catch (err) {
+      throw new Error(`Failed to load PLAYWRIGHT_MODULE="${spec}" (resolved: "${resolved}"): ${err.message}`, { cause: err });
+    }
   }
 
   // 2. Skill's own resolution chain

@@ -1,6 +1,6 @@
 # Token Contract & Compatibility Specification
 
-`i484-svg-art` が生成する SVG は、単独完結（`<img>`・PDF）とテーマ追従（インライン `<svg>`）を 1 ファイルで両立します。デザインツール（Figma / Illustrator）へ渡す場合は `bake-svg.mjs --bake` で焼き込み版を、SNS の OGP（`og:image`）へ渡す場合は `export-png.mjs` で PNG を書き出します。
+`i484-svg-art` が生成する SVG は、単独完結（`<img>`・Chromium PDF）とテーマ追従（インライン `<svg>`）を 1 ファイルで両立します。非ブラウザ PDF レンダラー（WeasyPrint / librsvg 等）やデザインツール（Figma / Illustrator）へ渡す場合は CSS 変数・`color-mix()` 非対応のため必ず `bake-svg.mjs --bake` で焼き込み版を、SNS の OGP（`og:image`）へ渡す場合は `export-png.mjs` で PNG を書き出します。
 
 ---
 
@@ -26,7 +26,7 @@
 
 ```xml
 <rect x="0" y="0" width="1280" height="720" fill="var(--art-bg, #F2ECE6)" />
-<rect x="404" y="218" width="42" height="322" fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))" />
+<rect x="404" y="218" width="42" height="322" fill="var(--art-1-shade, var(--_art-1-shade, #BC7E90))" />
 <rect x="446" y="218" width="56" height="322" fill="var(--art-1, #E99DB4)" />
 ```
 - 親ページが `--art-1-shade` を明示指定した場合は、その指定色が最優先で使われます。
@@ -92,4 +92,5 @@
 ## 4. ID 名前空間と印刷安全性
 
 - **ID 衝突防止**：同一 HTML ページに複数のインライン SVG を貼ると `<clipPath id="water">` 等が衝突する。必ず作品固有の短いプレフィックス（例：`sky-water-clip`, `ggb-grain`）を付ける。`<skill-dir>/scripts/bake-svg.mjs --ns <prefix>` でも自動リネーム可能。
+- **明背景前提マスター（Day）と暗背景前提マスター（Night/Dusk）の互換境界**：明背景前提の作品（例：白壁の城や明るい空の風景）を `twilight` / `midnight` 等の暗背景パレットへ切り替えても、`--art-5` は常に `--art-bg` より暗い最暗アンカーとして機能します。逆に夜景マスター（例：`01-colosseum.svg`）では、アーチ内部の暗部に `--art-3`（明背景で明るい黄になる色）ではなく `--art-5` / `--art-2-shade` を割り当てることで、明・暗どちらのパレットでも明暗関係が逆転しないように保ちます。
 - **紙グレインの印刷保護**：`<feTurbulence>` は Chromium の PDF 書き出しや印刷でラスタライズ崩れ・サイズ肥大を起こしやすいため、必ず `.art-grain`＋`@media print { .art-grain { display: none; } }` を付与する。印刷専用に書き出す場合は `bake-svg.mjs --strip-grain` で要素ごと除去できる。

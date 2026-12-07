@@ -86,7 +86,7 @@ test('resolveTokens auto-derives shade colors from custom base tokens', () => {
   assert.equal(tokens['--art-1-shade'], darkenHex('#E08090', 0.15));
   assert.equal(STANDARD_PALETTE_KEYS.length, 4);
   assert.equal(PALETTE_KEYS.length, 7);
-  assert.equal(resolveTokens('risograph')['--art-2-shade'], mixOklch('#E65245', '#1B357A', 0.17));
+  assert.equal(resolveTokens('risograph')['--art-2-shade'], mixOklch('#E65245', '#050D26', 0.17));
 });
 
 test('lintSvg catches v2 hard errors (raw HEX, inverted use mask, generic root class, thick stroke, zero shade)', () => {

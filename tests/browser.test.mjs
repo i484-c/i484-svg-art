@@ -23,17 +23,17 @@ function readPngDimensions(filePath) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 baked-vs-browser OKLCH pairs within ±1/255', async () => {
+test('Phase 2: host explicit -shade override, base-only auto-tracking, and gallery baked-vs-browser OKLCH pairs within ±1/255', async () => {
   const chromium = loadPlaywright();
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-    const sky = fs.readFileSync(path.join(GALLERY_DIR, '01-skyline-bridge.svg'), 'utf8');
+    const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-colosseum.svg'), 'utf8');
 
     // 1. Explicit host -shade wins
-    await page.setContent(`<div id="a" style="--art-5-shade:#FF0000">${sky}</div>`);
+    await page.setContent(`<div id="a" style="--art-5-shade:#FF0000">${sample}</div>`);
     const explicitRgb = await page.evaluate(() => {
-      const el = document.querySelector('#a g.sky-root [fill*="--art-5-shade"]');
+      const el = document.querySelector('#a g[class$="-root"] [fill*="--art-5-shade"]');
       const c = document.createElement('canvas');
       c.width = c.height = 1;
       const ctx = c.getContext('2d');
@@ -44,9 +44,9 @@ test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 b
     assert.deepEqual(explicitRgb, [255, 0, 0]);
 
     // 2. Base-only override auto-tracks --_art-5-shade
-    await page.setContent(`<div id="b" style="--art-5:#2B685E">${sky}</div>`);
+    await page.setContent(`<div id="b" style="--art-5:#2B685E;--art-shade-ink:#000000">${sample}</div>`);
     const autoRgb = await page.evaluate(() => {
-      const el = document.querySelector('#b g.sky-root [fill*="--art-5-shade"]');
+      const el = document.querySelector('#b g[class$="-root"] [fill*="--art-5-shade"]');
       const c = document.createElement('canvas');
       c.width = c.height = 1;
       const ctx = c.getContext('2d');
@@ -54,12 +54,12 @@ test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 b
       ctx.fillRect(0, 0, 1, 1);
       return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     });
-    const expectedAuto = hexToRgb(resolveTokens({ '--art-5': '#2B685E' }, extractShadeRatios(sky))['--art-5-shade']);
+    const expectedAuto = hexToRgb(resolveTokens({ '--art-5': '#2B685E', '--art-shade-ink': '#000000' }, extractShadeRatios(sample))['--art-5-shade']);
     for (let i = 0; i < 3; i++) {
       assert.ok(Math.abs(autoRgb[i] - expectedAuto[i]) <= 1, `auto shade diff > 1: ${autoRgb} vs ${expectedAuto}`);
     }
 
-    // 3. All 6 gallery SVGs x 4 palettes x 6 shade tokens match browser color-mix within ±1/255
+    // 3. All gallery SVGs x 4 standard palettes x 6 shade tokens match browser color-mix within ±1/255
     const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).sort();
     for (const f of files) {
       const src = fs.readFileSync(path.join(GALLERY_DIR, f), 'utf8');
@@ -92,7 +92,7 @@ test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 b
 test('Phase 3: export-png.mjs exports OGP 1x (1200x630) and 2x (2400x1260) PNGs and warns on viewBox mismatch', () => {
   const tmpDir = fs.mkdtempSync('/tmp/i484-export-png-');
   try {
-    const src = path.join(GALLERY_DIR, '01-skyline-bridge.svg');
+    const src = path.join(GALLERY_DIR, '01-colosseum.svg');
     const out1x = path.join(tmpDir, 'ogp-1x.png');
     const out2x = path.join(tmpDir, 'ogp-2x.png');
 
@@ -139,30 +139,30 @@ test('Phase 4: render-qa enforces negativeSpaceRatio and --safe-area gates, emit
     }
     assert.equal(failedPacked, true, 'Packed SVG with <30% negative space must fail render-qa');
 
-    // 2. --safe-area left must PASS on 03-abstract-arch (left side open) and FAIL on right (sculpture on right)
-    const arch = path.join(GALLERY_DIR, '03-abstract-arch.svg');
-    const outArch = path.join(tmpDir, 'out-arch');
+    // 2. --safe-area top must PASS on 02-miyajima-torii (open sky at top) and FAIL on lower band (heavy sea/torii)
+    const sample = path.join(GALLERY_DIR, '02-miyajima-torii.svg');
+    const outSample = path.join(tmpDir, 'out-sample');
     execFileSync(
       process.execPath,
-      [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', outArch, '--single', '--safe-area', 'left', '--max-safe-area-ink', '0.25', arch],
+      [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', outSample, '--single', '--safe-area', 'top', '--max-safe-area-ink', '0.35', sample],
       { encoding: 'utf8', stdio: 'pipe' },
     );
-    const report = JSON.parse(fs.readFileSync(path.join(outArch, 'qa-report.json'), 'utf8'));
+    const report = JSON.parse(fs.readFileSync(path.join(outSample, 'qa-report.json'), 'utf8'));
     assert.equal(report.allPassed, true);
     assert.ok(report.contrastWarnings.some((w) => w.palette === 'deep-teal' && w.token === '--art-5'), 'Expected deep-teal --art-5 OKLab contrast warning');
-    assert.equal(fs.existsSync(path.join(outArch, '03-abstract-arch-print.png')), true);
+    assert.equal(fs.existsSync(path.join(outSample, '02-miyajima-torii-print.png')), true);
 
-    let failedRightSafe = false;
+    let failedBottomSafe = false;
     try {
       execFileSync(
         process.execPath,
-        [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', path.join(tmpDir, 'out-arch-fail'), '--single', '--safe-area', 'right', '--max-safe-area-ink', '0.1', arch],
+        [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', path.join(tmpDir, 'out-sample-fail'), '--single', '--safe-area', '0,0.65,1,0.35', '--max-safe-area-ink', '0.1', sample],
         { stdio: 'pipe' },
       );
     } catch {
-      failedRightSafe = true;
+      failedBottomSafe = true;
     }
-    assert.equal(failedRightSafe, true, '--safe-area right must fail when right side has heavy artwork');
+    assert.equal(failedBottomSafe, true, '--safe-area bottom band must fail when bottom has heavy artwork');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -171,13 +171,13 @@ test('Phase 4: render-qa enforces negativeSpaceRatio and --safe-area gates, emit
 test('Phase 5: render-qa --context emits real-world hero/OGP/slide context preview PNG', () => {
   const tmpDir = fs.mkdtempSync('/tmp/i484-p5-ctx-');
   try {
-    const src = path.join(GALLERY_DIR, '03-abstract-arch.svg');
+    const src = path.join(GALLERY_DIR, '03-matterhorn-lake.svg');
     execFileSync(
       process.execPath,
       [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', tmpDir, '--single', '--context', src],
       { stdio: 'pipe' },
     );
-    const ctxPng = path.join(tmpDir, '03-abstract-arch-context.png');
+    const ctxPng = path.join(tmpDir, '03-matterhorn-lake-context.png');
     assert.equal(fs.existsSync(ctxPng), true);
     const dims = readPngDimensions(ctxPng);
     assert.ok(dims.width >= 1500 && dims.height >= 900);
@@ -233,8 +233,8 @@ test('Wave 2: colored --art-shade-ink palettes (risograph, twilight, midnight) m
 test('Wave 2: prep-ref.mjs and render-qa --photo emit guide sheet, overlay PNG, edgeF1, and sliverGapCount', () => {
   const tmpDir = fs.mkdtempSync('/tmp/i484-w2-ref-');
   try {
-    // Export 01-skyline-bridge as a synthetic reference PNG so the test has zero external fixtures
-    const srcSvg = path.join(GALLERY_DIR, '01-skyline-bridge.svg');
+    // Export 01-colosseum as a synthetic reference PNG so the test has zero external fixtures
+    const srcSvg = path.join(GALLERY_DIR, '01-colosseum.svg');
     const refPng = path.join(tmpDir, 'ref.png');
     execFileSync(
       process.execPath,
@@ -273,7 +273,7 @@ test('Wave 2: prep-ref.mjs and render-qa --photo emit guide sheet, overlay PNG, 
       [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', qaDir, '--photo', refPng, '--single', srcSvg],
       { stdio: 'pipe' },
     );
-    assert.equal(fs.existsSync(path.join(qaDir, '01-skyline-bridge-overlay.png')), true);
+    assert.equal(fs.existsSync(path.join(qaDir, '01-colosseum-overlay.png')), true);
     const report = JSON.parse(fs.readFileSync(path.join(qaDir, 'qa-report.json'), 'utf8'));
     assert.equal(report.allPassed, true);
     assert.equal(report.photoChecks.length, 1);

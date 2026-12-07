@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Editorial geometric illustration of the Itsukushima Shrine O-Torii gate standing in the calm waters of Miyajima bay">
+  <defs>
+    <style>
+      @supports (color: color-mix(in oklch, red, black)) {
+        .miya-root {
+          --_art-light-shade: color-mix(in oklch, var(--art-light, #E7E8F0), var(--art-shade-ink, #220807) 12%);
+          --_art-1-shade: color-mix(in oklch, var(--art-1, #A3ADC0), var(--art-shade-ink, #220807) 15%);
+          --_art-2-shade: color-mix(in oklch, var(--art-2, #C95647), var(--art-shade-ink, #220807) 18%);
+          --_art-3-shade: color-mix(in oklch, var(--art-3, #A6675E), var(--art-shade-ink, #220807) 16%);
+          --_art-4-shade: color-mix(in oklch, var(--art-4, #8892A1), var(--art-shade-ink, #220807) 18%);
+          --_art-5-shade: color-mix(in oklch, var(--art-5, #402320), var(--art-shade-ink, #220807) 20%);
+        }
+      }
+      .art-grain {
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      @media print {
+        .art-grain { display: none; }
+      }
+    </style>
+
+    <clipPath id="miya-water-clip">
+      <rect x="0" y="444" width="1280" height="276" />
+    </clipPath>
+
+    <linearGradient id="miya-reflect-grad" x1="0" y1="490" x2="0" y2="660" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+
+    <mask id="miya-reflect-mask" maskUnits="userSpaceOnUse" x="0" y="444" width="1280" height="276">
+      <rect x="0" y="444" width="1280" height="276" fill="url(#miya-reflect-grad)" />
+    </mask>
+
+    <filter id="miya-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+
+    <!-- Reusable O-Torii geometry for clean water reflection -->
+    <g id="miya-torii-main">
+      <!-- Continuous base silhouette behind all beams and piers (prevents floating gaps) -->
+      <path d="M 228,172 Q 438,204 648,172 L 642,202 Q 596,216 538,224 L 538,272 L 594,272 L 594,294 L 536,294 L 536,348 L 560,348 L 560,494 L 484,494 L 484,348 L 506,348 L 506,294 L 370,294 L 370,348 L 392,348 L 392,494 L 316,494 L 316,348 L 340,348 L 340,294 L 282,294 L 282,272 L 340,272 L 340,224 Q 280,216 234,202 Z" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+
+      <!-- Left main pillar (o-bashira) 2-tone sunlit right / shaded left -->
+      <polygon points="341,222 369,224 371,494 339,494" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+      <polygon points="351,223 369,224 371,494 351,494" fill="var(--art-2, #C95647)" />
+      <polygon points="366,224 369,224 371,494 367,494" fill="var(--art-3, #A6675E)" opacity="0.5" />
+      <!-- Left pillar cast shadows under shimaki and nuki -->
+      <polygon points="340,224 370,226 370,242 340,238" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" opacity="0.32" />
+      <polygon points="340,294 370,294 370,310 340,305" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" opacity="0.32" />
+      <!-- Left pillar dark base collar (nemaki) -->
+      <rect x="339" y="468" width="12" height="26" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <rect x="351" y="468" width="20" height="26" fill="var(--art-5, #402320)" />
+
+      <!-- Right main pillar (o-bashira) 2-tone sunlit right / shaded left -->
+      <polygon points="507,224 535,222 537,494 505,494" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+      <polygon points="517,223 535,222 537,494 517,494" fill="var(--art-2, #C95647)" />
+      <polygon points="532,222 535,222 537,494 533,494" fill="var(--art-3, #A6675E)" opacity="0.5" />
+      <!-- Right pillar cast shadows under shimaki and nuki -->
+      <polygon points="506,226 536,224 536,238 506,242" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" opacity="0.32" />
+      <polygon points="506,294 536,294 536,305 506,310" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" opacity="0.32" />
+      <!-- Right pillar dark base collar (nemaki) -->
+      <rect x="505" y="468" width="12" height="26" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <rect x="517" y="468" width="20" height="26" fill="var(--art-5, #402320)" />
+
+      <!-- Left bracing chigo-bashira piers and cross-struts -->
+      <g>
+        <!-- Cross-struts (kaki-nuki) -->
+        <rect x="316" y="370" width="76" height="8" fill="var(--art-2, #C95647)" />
+        <rect x="316" y="375" width="76" height="4" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="316" y="424" width="76" height="8" fill="var(--art-2, #C95647)" />
+        <rect x="316" y="429" width="76" height="4" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <!-- Outer left pier -->
+        <rect x="316" y="352" width="15" height="142" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="322" y="352" width="9" height="142" fill="var(--art-2, #C95647)" />
+        <rect x="316" y="474" width="6" height="20" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <rect x="322" y="474" width="9" height="20" fill="var(--art-5, #402320)" />
+        <!-- Inner left pier -->
+        <rect x="377" y="352" width="15" height="142" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="383" y="352" width="9" height="142" fill="var(--art-2, #C95647)" />
+        <rect x="377" y="474" width="6" height="20" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <rect x="383" y="474" width="9" height="20" fill="var(--art-5, #402320)" />
+        <!-- Little hipped kasa roofs on left piers -->
+        <polygon points="310,352 323,339 337,352" fill="var(--art-5, #402320)" />
+        <polygon points="310,352 323,339 321,352" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <polygon points="371,352 384,339 398,352" fill="var(--art-5, #402320)" />
+        <polygon points="371,352 384,339 382,352" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      </g>
+
+      <!-- Right bracing chigo-bashira piers and cross-struts -->
+      <g>
+        <!-- Cross-struts (kaki-nuki) -->
+        <rect x="484" y="370" width="76" height="8" fill="var(--art-2, #C95647)" />
+        <rect x="484" y="375" width="76" height="4" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="484" y="424" width="76" height="8" fill="var(--art-2, #C95647)" />
+        <rect x="484" y="429" width="76" height="4" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <!-- Inner right pier -->
+        <rect x="484" y="352" width="15" height="142" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="490" y="352" width="9" height="142" fill="var(--art-2, #C95647)" />
+        <rect x="484" y="474" width="6" height="20" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <rect x="490" y="474" width="9" height="20" fill="var(--art-5, #402320)" />
+        <!-- Outer right pier -->
+        <rect x="545" y="352" width="15" height="142" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+        <rect x="551" y="352" width="9" height="142" fill="var(--art-2, #C95647)" />
+        <rect x="545" y="474" width="6" height="20" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <rect x="551" y="474" width="9" height="20" fill="var(--art-5, #402320)" />
+        <!-- Little hipped kasa roofs on right piers -->
+        <polygon points="478,352 491,339 505,352" fill="var(--art-5, #402320)" />
+        <polygon points="478,352 491,339 489,352" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+        <polygon points="539,352 552,339 566,352" fill="var(--art-5, #402320)" />
+        <polygon points="539,352 552,339 550,352" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      </g>
+
+      <!-- Lower horizontal tie beam (nuki) with beveled tips and wedge keys -->
+      <polygon points="282,272 594,272 589,294 287,294" fill="var(--art-2, #C95647)" />
+      <polygon points="285,286 591,286 589,294 287,294" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+      <polygon points="282,272 290,272 292,294 287,294" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+      <!-- Wedge keys (kusabi) -->
+      <polygon points="333,270 340,270 340,295 335,295" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <polygon points="370,270 377,270 375,295 370,295" fill="var(--art-5, #402320)" />
+      <polygon points="499,270 506,270 506,295 501,295" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <polygon points="536,270 543,270 541,295 536,295" fill="var(--art-5, #402320)" />
+
+      <!-- Central tablet (gakuzuka) -->
+      <rect x="420" y="218" width="36" height="58" fill="var(--art-5, #402320)" />
+      <rect x="420" y="218" width="8" height="58" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <rect x="427" y="224" width="22" height="44" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <rect x="429" y="226" width="18" height="40" fill="var(--art-3, #A6675E)" opacity="0.35" />
+      <rect x="435" y="232" width="6" height="12" fill="var(--art-3, #A6675E)" />
+      <rect x="435" y="248" width="6" height="12" fill="var(--art-3, #A6675E)" />
+
+      <!-- Pillar neck blocks (daiwa) -->
+      <rect x="336" y="218" width="38" height="10" fill="var(--art-5, #402320)" />
+      <rect x="336" y="218" width="12" height="10" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <rect x="502" y="218" width="38" height="10" fill="var(--art-5, #402320)" />
+      <rect x="502" y="218" width="12" height="10" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+
+      <!-- Curved vermilion shimaki under-beam -->
+      <path d="M 240,192 Q 438,224 636,192 L 628,214 Q 438,238 248,214 Z" fill="var(--art-2, #C95647)" />
+      <path d="M 245,206 Q 438,232 631,206 L 628,214 Q 438,238 248,214 Z" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+      <path d="M 240,192 L 254,194 L 258,215 L 248,214 Z" fill="var(--art-2-shade, var(--_art-2-shade, #A8463B))" />
+
+      <!-- Curved dark copper-bronze kasagi roof cap -->
+      <path d="M 228,172 Q 438,204 648,172 L 642,196 Q 438,226 234,196 Z" fill="var(--art-5, #402320)" />
+      <!-- Kasagi underside shadow soffit and left upturned tip bevel -->
+      <path d="M 233,188 Q 438,218 643,188 L 642,196 Q 438,226 234,196 Z" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <path d="M 228,172 L 244,175 L 247,197 L 234,196 Z" fill="var(--art-5-shade, var(--_art-5-shade, #3A1D1B))" />
+      <!-- Sunlit patinated copper top ridge highlight -->
+      <path d="M 230,172 Q 438,204 646,172 L 645,178 Q 438,210 231,178 Z" fill="var(--art-3, #A6675E)" opacity="0.65" />
+    </g>
+  </defs>
+
+  <g class="miya-root">
+    <!-- 1. Open Seto Inland Sea sky (negative space >= 38%) -->
+    <rect width="1280" height="720" fill="var(--art-bg, #E7E8F1)" />
+
+    <!-- 2. Distant Hiroshima mainland hills across the bay (L1 2-tone slopes) -->
+    <g>
+      <!-- Far ridge (sunlit right-facing slopes) -->
+      <polygon points="0,318 142,278 278,302 374,262 476,294 592,274 724,320 874,306 1044,344 1280,362 1280,444 0,444" fill="var(--art-1, #A3ADC0)" />
+      <!-- Far ridge shadowed left-facing slopes -->
+      <polygon points="0,318 142,278 112,444 0,444" fill="var(--art-1-shade, var(--_art-1-shade, #8F91A6))" />
+      <polygon points="278,302 374,262 340,444 246,444" fill="var(--art-1-shade, var(--_art-1-shade, #8F91A6))" />
+      <polygon points="476,294 592,274 556,444 452,444" fill="var(--art-1-shade, var(--_art-1-shade, #8F91A6))" />
+      <polygon points="724,320 874,306 842,444 698,444" fill="var(--art-1-shade, var(--_art-1-shade, #8F91A6))" />
+
+      <!-- Closer misty headland strip -->
+      <polygon points="0,372 178,342 356,368 538,346 742,380 964,368 1168,390 1280,384 1280,444 0,444" fill="var(--art-1-shade, var(--_art-1-shade, #8F91A6))" />
+      <polygon points="178,342 356,368 258,444 164,444" fill="var(--art-1, #A3ADC0)" opacity="0.55" />
+      <polygon points="538,346 742,380 652,444 522,444" fill="var(--art-1, #A3ADC0)" opacity="0.55" />
+      <polygon points="964,368 1168,390 1076,444 948,444" fill="var(--art-1, #A3ADC0)" opacity="0.5" />
+
+      <!-- Minimal distilled shoreline seawall & distant harbor blocks -->
+      <rect x="0" y="434" width="1280" height="10" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.45" />
+      <rect x="86" y="416" width="84" height="18" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.5" />
+      <rect x="136" y="416" width="34" height="18" fill="var(--art-1, #A3ADC0)" opacity="0.6" />
+      <rect x="976" y="420" width="52" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.5" />
+      <rect x="1084" y="414" width="44" height="20" fill="var(--art-3, #A6675E)" opacity="0.45" />
+    </g>
+
+    <!-- 3. Calm Seto Inland Sea (L2-L3 water planes and abstracted reflection) -->
+    <g>
+      <rect x="0" y="444" width="1280" height="276" fill="var(--art-4, #8892A1)" />
+      <!-- Horizon depth band -->
+      <rect x="0" y="444" width="1280" height="28" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.42" />
+      <!-- Subtle shallow tidal bands -->
+      <polygon points="0,584 1280,572 1280,628 0,636" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.22" />
+      <polygon points="0,664 1280,656 1280,720 0,720" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.32" />
+
+      <!-- Left-slanted cast shadows from Torii piers onto water -->
+      <polygon points="316,492 392,492 340,564 268,564" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.42" />
+      <polygon points="484,492 560,492 508,564 436,564" fill="var(--art-4-shade, var(--_art-4-shade, #747689))" opacity="0.42" />
+
+      <!-- Inverted abstracted O-Torii water reflection (mask on outer group) -->
+      <g clip-path="url(#miya-water-clip)">
+        <g mask="url(#miya-reflect-mask)">
+          <use href="#miya-torii-main" transform="translate(0, 738) scale(1, -0.5)" opacity="0.54" />
+        </g>
+      </g>
+
+      <!-- Horizontal ripple slices breaking the water reflection -->
+      <rect x="210" y="514" width="460" height="5" fill="var(--art-4, #8892A1)" opacity="0.72" />
+      <rect x="210" y="538" width="460" height="6" fill="var(--art-4, #8892A1)" opacity="0.78" />
+      <rect x="210" y="566" width="460" height="7" fill="var(--art-4, #8892A1)" opacity="0.82" />
+      <rect x="210" y="598" width="460" height="9" fill="var(--art-4, #8892A1)" opacity="0.88" />
+      <!-- Crisp light water-surface gleams -->
+      <rect x="296" y="493" width="112" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.42" />
+      <rect x="468" y="493" width="112" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.42" />
+      <rect x="780" y="516" width="144" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.28" />
+      <rect x="960" y="556" width="180" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.22" />
+    </g>
+
+    <!-- 4. Hero O-Torii gate -->
+    <use href="#miya-torii-main" />
+
+    <!-- Subtle foreground bay channel markers (left and right balance) -->
+    <g>
+      <rect x="108" y="502" width="4" height="36" fill="var(--art-3, #A6675E)" />
+      <rect x="108" y="502" width="2" height="36" fill="var(--art-3-shade, var(--_art-3-shade, #8F564F))" />
+      <rect x="94" y="538" width="32" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.32" />
+
+      <rect x="1064" y="504" width="4" height="32" fill="var(--art-3, #A6675E)" />
+      <rect x="1064" y="504" width="2" height="32" fill="var(--art-3-shade, var(--_art-3-shade, #8F564F))" />
+      <rect x="1050" y="536" width="32" height="2" fill="var(--art-light, #E7E8F0)" opacity="0.32" />
+    </g>
+
+    <!-- 5. Paper grain overlay (disabled on print) -->
+    <rect class="art-grain" width="1280" height="720" filter="url(#miya-grain)" />
+  </g>
+</svg>

@@ -31,25 +31,26 @@ npm run qa:gallery
 
 ```bash
 # インライン用にフォールバック HEX と ID プレフィックスを更新
-node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.svg --palette deep-teal --ns hero
+node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-colosseum.svg --out dist/hero.svg --palette deep-teal --ns hero
 
 # 外部配布・印刷用に完全 HEX 焼き込み＆グレイン除去
-node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.print.svg --palette warm-ivory --bake --strip-grain
+node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-colosseum.svg --out dist/hero.print.svg --palette warm-ivory --bake --strip-grain
 
 # OGP 用 PNG 書き出し（1200x630 / 2x = 2400x1260px）
-node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-skyline-bridge.svg --out dist/ogp.png --preset ogp --palette warm-ivory --scale 2
+node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-colosseum.svg --out dist/ogp.png --preset ogp --palette warm-ivory --scale 2
 ```
 
 ## ギャラリー作例（`gallery/`）
 
+全 5 作品とも `prep-ref.mjs` の OKLab 抽出色から作成した Photo-Derived Palette（色付き `--art-shade-ink` を含む）をフォールバック HEX として内蔵しつつ、標準 4 パレット・拡張 3 パレット・親 CSS 変数へ自在に切り替えられます。
+
 | ファイル | 題材 | 着地パターン |
 |---|---|---|
-| `01-skyline-bridge.svg` | 都市スカイライン＋アーチ橋 | 抽象化水面リフレクション |
-| `02-geo-landscape.svg` | 幾何学山並み＋灯台パビリオン | 湖面リフレクション |
-| `03-abstract-arch.svg` | 抽象アーキテクチャ・オブジェ | 建築プラットフォーム＋映り込み |
-| `04-monument-valley.svg` | モニュメントバレー（写真抽象化） | 大地の段丘（水面なし） |
-| `05-santorini-oia.svg` | サントリーニ島イア（引き算ポスター） | 白い段々階段＋エーゲ海水平線 |
-| `06-golden-gate.svg` | ゴールデンゲートブリッジ（写真抽象化） | 海面への斜め落ち影（鏡面反射なし） |
+| `01-colosseum.svg` | ローマ コロッセオ（夜景コバルト＋暖色石壁） | 前景芝生・石畳広場 |
+| `02-miyajima-torii.svg` | 宮島 大鳥居（瀬戸内霧グレー＋朱色） | マスク付き水面リフレクション |
+| `03-matterhorn-lake.svg` | マッターホルン（アルプス青＋雪渓） | 湖面リフレクション（リッフェルゼー） |
+| `04-neuschwanstein.svg` | ノイシュヴァンシュタイン城（バイエルン空＋針葉樹林） | 2 トーン針葉樹林・岩棚 |
+| `05-sydney-harbour.svg` | シドニーオペラハウス＆ハーバー | 湾岸海面＋ポディウム落ち影 |
 
 ## 詳細ドキュメント
 

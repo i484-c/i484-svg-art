@@ -14,7 +14,7 @@ const GALLERY_DIR = path.join(ROOT, 'gallery');
 
 test('all gallery SVGs pass structural lint with zero errors', () => {
   const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).sort();
-  assert.equal(files.length, 6);
+  assert.equal(files.length, 5);
 
   for (const file of files) {
     const src = fs.readFileSync(path.join(GALLERY_DIR, file), 'utf8');
@@ -38,7 +38,7 @@ test('gallery SVG IDs do not collide across files when inlined together', () => 
 });
 
 test('applyPalette updates fallbacks, bakes flat HEX, and strips grain cleanly', () => {
-  const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-skyline-bridge.svg'), 'utf8');
+  const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-colosseum.svg'), 'utf8');
 
   // Fallback swap keeps CSS variables live
   const themed = applyPalette(sample, 'deep-teal', { bake: false });
@@ -57,14 +57,14 @@ test('applyPalette updates fallbacks, bakes flat HEX, and strips grain cleanly',
 });
 
 test('namespaceSvgIds rewrites IDs and .{ns}-root safely without colliding unprefixed hyphenated IDs', () => {
-  const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-skyline-bridge.svg'), 'utf8');
+  const sample = fs.readFileSync(path.join(GALLERY_DIR, '02-miyajima-torii.svg'), 'utf8');
   const namespaced = namespaceSvgIds(sample, 'hero2');
   assert.match(namespaced, /id="hero2-water-clip"/);
   assert.match(namespaced, /url\(#hero2-water-clip\)/);
-  assert.match(namespaced, /href="#hero2-city"/);
+  assert.match(namespaced, /href="#hero2-torii-main"/);
   assert.match(namespaced, /class="hero2-root"/);
   assert.match(namespaced, /\.hero2-root\b/);
-  assert.doesNotMatch(namespaced, /\.sky-root\b/);
+  assert.doesNotMatch(namespaced, /\.miya-root\b/);
   assert.equal(lintSvg(namespaced, 'ns.svg').pass, true);
 
   // Unprefixed hyphenated IDs must not collide into the same target
@@ -125,16 +125,16 @@ test('SSOT sync: palettes.md and token-contract.md match palettes.mjs and preset
 });
 
 test('nested -shade fallback and per-artwork shade ratio extraction work with applyPalette', () => {
-  const mv = fs.readFileSync(path.join(GALLERY_DIR, '04-monument-valley.svg'), 'utf8');
-  const ratios = extractShadeRatios(mv);
-  assert.equal(ratios['--art-2'], 0.22);
+  const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-colosseum.svg'), 'utf8');
+  const ratios = extractShadeRatios(sample);
+  assert.equal(ratios['--art-2'], 0.17);
 
-  const baked = applyPalette(mv, 'warm-ivory', { bake: true });
+  const baked = applyPalette(sample, 'warm-ivory', { bake: true });
   assert.doesNotMatch(baked, /var\(--/);
-  assert.ok(baked.includes(darkenHex('#DA684E', 0.22)), 'baked SVG should use artwork-specific 22% shade ratio');
+  assert.ok(baked.includes(darkenHex('#DA684E', 0.17)), 'baked SVG should use extracted 17% shade ratio');
 
   // Non-baked palette switch must preserve nested var(--art-N-shade, var(--_art-N-shade, #HEX)) without dangling "))"
-  const themed = applyPalette(mv, 'deep-teal', { bake: false });
+  const themed = applyPalette(sample, 'deep-teal', { bake: false });
   assert.ok(themed.includes('var(--art-2-shade, var(--_art-2-shade, #'), 'nested shade var must be preserved when bake=false');
   assert.doesNotMatch(themed, /var\(--art-[a-z0-9-]+,\s*#[0-9a-fA-F]{6}\)\)/, 'must not leave dangling closing parenthesis');
 
@@ -176,8 +176,8 @@ test('presets return expected dimensions', () => {
 test('CLI lint-svg.mjs passes on all gallery SVGs', () => {
   const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).map((f) => path.join(GALLERY_DIR, f));
   const out = execFileSync(process.execPath, [path.join(ROOT, 'skills/i484-svg-art/scripts/lint-svg.mjs'), ...files], { encoding: 'utf8' });
-  assert.match(out, /\[PASS\] 01-skyline-bridge\.svg/);
-  assert.match(out, /\[PASS\] 06-golden-gate\.svg/);
+  assert.match(out, /\[PASS\] 01-colosseum\.svg/);
+  assert.match(out, /\[PASS\] 05-sydney-harbour\.svg/);
 });
 
 test('portable skill folder executes lint-svg and bake-svg outside repository', () => {
@@ -185,7 +185,7 @@ test('portable skill folder executes lint-svg and bake-svg outside repository', 
   try {
     const copiedSkill = path.join(tmpDir, 'i484-svg-art');
     fs.cpSync(path.join(ROOT, 'skills/i484-svg-art'), copiedSkill, { recursive: true });
-    const sampleSvg = path.join(GALLERY_DIR, '03-abstract-arch.svg');
+    const sampleSvg = path.join(GALLERY_DIR, '03-matterhorn-lake.svg');
     const bakedOut = path.join(tmpDir, 'out.svg');
 
     const lintOut = execFileSync(
@@ -193,7 +193,7 @@ test('portable skill folder executes lint-svg and bake-svg outside repository', 
       [path.join(copiedSkill, 'scripts/lint-svg.mjs'), sampleSvg],
       { cwd: tmpDir, encoding: 'utf8' },
     );
-    assert.match(lintOut, /\[PASS\] 03-abstract-arch\.svg/);
+    assert.match(lintOut, /\[PASS\] 03-matterhorn-lake\.svg/);
 
     execFileSync(
       process.execPath,

@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" role="img" aria-label="Sydney Opera House in editorial geometric style">
+  <defs>
+    <style>
+      @supports (color: color-mix(in oklch, red, black)) {
+        .syop-root {
+          --_art-light-shade: color-mix(in oklch, var(--art-light, #FAF8F4), var(--art-shade-ink, #00112A) 12%);
+          --_art-1-shade: color-mix(in oklch, var(--art-1, #6D92B5), var(--art-shade-ink, #00112A) 15%);
+          --_art-2-shade: color-mix(in oklch, var(--art-2, #C98A6B), var(--art-shade-ink, #00112A) 17%);
+          --_art-3-shade: color-mix(in oklch, var(--art-3, #D9B166), var(--art-shade-ink, #00112A) 15%);
+          --_art-4-shade: color-mix(in oklch, var(--art-4, #5A7694), var(--art-shade-ink, #00112A) 18%);
+          --_art-5-shade: color-mix(in oklch, var(--art-5, #24587E), var(--art-shade-ink, #00112A) 20%);
+        }
+      }
+      .art-grain {
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        pointer-events: none;
+      }
+      @media print {
+        .art-grain { display: none; }
+      }
+    </style>
+
+    <filter id="syop-grain" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
+      <feColorMatrix type="saturate" values="0" />
+    </filter>
+
+    <clipPath id="syop-mouth-left-low-1"><path d="M 538 430 Q 548 454 558 484 L 548 484 Q 538 454 538 430 Z" /></clipPath>
+    <clipPath id="syop-mouth-left-low-2"><path d="M 588 408 Q 598 446 606 488 L 592 488 Q 584 446 588 408 Z" /></clipPath>
+    <clipPath id="syop-mouth-mid-front-2"><path d="M 652 488 Q 672 426 712 404 Q 718 446 716 488 Z" /></clipPath>
+    <clipPath id="syop-mouth-main-right-1"><path d="M 762 488 Q 788 422 836 392 Q 834 440 826 488 Z" /></clipPath>
+    <clipPath id="syop-mouth-main-right-2"><path d="M 812 484 Q 836 436 882 418 Q 874 452 862 484 Z" /></clipPath>
+  </defs>
+
+  <g class="syop-root">
+    <!-- Quiet sky background -->
+    <rect width="1280" height="720" fill="var(--art-bg, #C9D6E3)" />
+
+    <!-- Distant North Shore headland & harbour water -->
+    <polygon points="0,248 320,236 580,244 880,238 1280,246 1280,295 0,295" fill="var(--art-4, #5A7694)" opacity="0.55" />
+    <polygon points="0,268 420,262 760,270 1120,260 1280,266 1280,304 0,304" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" opacity="0.45" />
+    <rect x="0" y="292" width="1280" height="428" fill="var(--art-5, #24587E)" />
+    <polygon points="0,565 1280,545 1280,720 0,720" fill="var(--art-5-shade, var(--_art-5-shade, #1B496C))" opacity="0.28" />
+    <polygon points="240,625 960,612 1040,626 280,636" fill="var(--art-4, #5A7694)" opacity="0.16" />
+    <polygon points="520,672 1180,660 1240,674 560,682" fill="var(--art-4, #5A7694)" opacity="0.14" />
+    <!-- Simplified left CBD skyline & far shore -->
+    <polygon points="0,280 540,292 840,298 1280,288 1280,326 820,334 520,322 0,322" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <polygon points="0,308 380,312 520,318 520,334 0,334" fill="var(--art-2, #C98A6B)" opacity="0.85" />
+    <rect x="0" y="175" width="18.9" height="165" fill="var(--art-1, #6D92B5)" />
+    <rect x="18.9" y="175" width="23.1" height="165" fill="var(--art-1-shade, var(--_art-1-shade, #5A7D9E))" />
+    <rect x="46" y="152" width="35.1" height="188" fill="var(--art-4, #5A7694)" />
+    <rect x="81.1" y="152" width="18.9" height="188" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="108" y="162" width="44.9" height="178" fill="var(--art-3, #D9B166)" />
+    <rect x="152.9" y="162" width="21.1" height="178" fill="var(--art-3-shade, var(--_art-3-shade, #A1A055))" />
+    <rect x="184" y="72" width="27.3" height="268" fill="var(--art-4, #5A7694)" />
+    <rect x="211.3" y="72" width="16.7" height="268" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="234" y="186" width="27.6" height="154" fill="var(--art-1, #6D92B5)" />
+    <rect x="261.6" y="186" width="18.4" height="154" fill="var(--art-1-shade, var(--_art-1-shade, #5A7D9E))" />
+    <polygon points="205,40 207,40 209,72 203,72" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="0" y="340" width="168" height="72" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="176" y="362" width="128" height="62" fill="var(--art-4, #5A7694)" />
+    <rect x="176" y="378" width="128" height="6" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="176" y="396" width="128" height="6" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <!-- Simplified right bridge span & headland -->
+    <polygon points="840,308 1120,298 1280,304 1280,362 960,362 840,336" fill="var(--art-5-shade, var(--_art-5-shade, #1B496C))" />
+    <rect x="780" y="274" width="500" height="16" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="780" y="274" width="500" height="5" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="845" y="290" width="12" height="44" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="965" y="290" width="12" height="44" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="1085" y="290" width="12" height="44" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="1205" y="290" width="12" height="44" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <polygon points="960,338 1105,334 1115,356 960,358" fill="var(--art-2, #C98A6B)" />
+    <polygon points="1080,348 1155,348 1160,368 1080,368" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <!-- Left peninsula parkland & seawall -->
+    <polygon points="0,564 240,516 440,536 935,536 922,554 420,554 240,532 0,582" fill="var(--art-5-shade, var(--_art-5-shade, #1B496C))" opacity="0.65" />
+    <polygon points="0,420 260,446 375,505 245,518 0,566" fill="var(--art-5, #24587E)" />
+    <polygon points="0,488 215,498 255,518 0,566" fill="var(--art-3, #D9B166)" opacity="0.55" />
+    <polygon points="0,418 44,412 88,426 142,414 198,432 258,424 316,448 346,472 248,494 120,492 0,484" fill="var(--art-5-shade, var(--_art-5-shade, #1B496C))" />
+    <polygon points="22,424 68,418 112,438 175,422 232,446 286,442 298,468 210,480 90,478 22,468" fill="var(--art-5, #24587E)" opacity="0.7" />
+    <polygon points="0,554 242,506 435,516 435,528 242,518 0,568" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="272" y="514" width="38" height="16" fill="var(--art-2, #C98A6B)" />
+    <rect x="336" y="516" width="34" height="14" fill="var(--art-2, #C98A6B)" />
+    <!-- Sydney Opera House terraced podium & forecourt -->
+    <polygon points="265,442 485,456 530,506 340,516 250,496" fill="var(--art-3, #D9B166)" opacity="0.88" />
+    <polygon points="365,500 452,474 888,470 936,496 932,534 840,544 432,536 365,522" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <polygon points="445,456 892,456 934,484 855,498 445,492" fill="var(--art-2, #C98A6B)" />
+    <path d="M 835 496 Q 912 496 934 480 L 936 498 Q 912 518 835 516 Z" fill="var(--art-2, #C98A6B)" />
+    <path d="M 835 516 Q 912 518 936 498 L 932 528 Q 905 544 835 542 Z" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="392" y="500.0" width="86" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="392" y="504.0" width="86" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="406" y="494.5" width="81" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="406" y="498.5" width="81" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="420" y="489.0" width="76" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="420" y="493.0" width="76" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="434" y="483.5" width="71" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="434" y="487.5" width="71" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="448" y="478.0" width="66" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="448" y="482.0" width="66" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="462" y="472.5" width="61" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <rect x="462" y="476.5" width="61" height="2.5" fill="var(--art-2-shade, var(--_art-2-shade, #AE6C6B))" />
+    <rect x="732" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="764" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="796" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="828" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="860" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <rect x="892" y="502" width="18" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+    <polygon points="872,462 918,462 928,470 874,470" fill="var(--art-light, #FAF8F4)" />
+    <polygon points="876,456 908,456 914,462 874,462" fill="var(--art-4, #5A7694)" />
+    <!-- Sydney Opera House sculpted concrete shells -->
+    <path d="M 550 484 Q 536 452 534 422 Q 574 434 598 484 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 534 422 Q 548 450 564 484 L 550 484 Q 536 452 534 422 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <g clip-path="url(#syop-mouth-left-low-1)">
+      <rect x="532" y="320" width="32" height="185" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+      <rect x="542" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="551" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+    </g>
+    <path d="M 588 488 Q 578 436 584 396 Q 630 418 652 488 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 584 396 Q 600 440 612 488 L 588 488 Q 578 436 584 396 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <g clip-path="url(#syop-mouth-left-low-2)">
+      <rect x="580" y="320" width="32" height="185" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+      <rect x="590" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="599" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+    </g>
+    <path d="M 624 468 Q 644 374 696 346 Q 714 408 718 476 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 684 366 Q 694 352 696 346 Q 714 408 718 476 L 690 476 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <path d="M 594 486 Q 610 388 670 362 Q 684 424 686 488 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 652 384 Q 664 368 670 362 Q 684 424 686 488 L 656 488 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <path d="M 644 488 Q 666 408 724 388 Q 730 442 726 490 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 702 406 Q 716 394 724 388 Q 730 442 726 490 L 698 490 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <g clip-path="url(#syop-mouth-mid-front-2)">
+      <rect x="648" y="320" width="74" height="185" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+      <rect x="658" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="670" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="682" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="694" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="706" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+    </g>
+    <path d="M 688 472 Q 714 354 780 326 Q 804 398 808 478 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 762 346 Q 774 332 780 326 Q 804 398 808 478 L 768 478 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <path d="M 672 490 Q 694 386 756 364 Q 772 428 776 490 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 738 384 Q 748 370 756 364 Q 772 428 776 490 L 742 490 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <path d="M 744 488 Q 772 396 842 374 Q 840 434 832 488 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 796 404 Q 824 384 842 374 Q 840 434 832 488 L 792 488 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <g clip-path="url(#syop-mouth-main-right-1)">
+      <rect x="758" y="320" width="82" height="185" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+      <rect x="768" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="780" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="792" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="804" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="816" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="828" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+    </g>
+    <path d="M 798 486 Q 828 416 888 404 Q 878 448 866 486 Z" fill="var(--art-light, #FAF8F4)" />
+    <path d="M 840 426 Q 868 410 888 404 Q 878 448 866 486 L 832 486 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D3D9E1))" />
+    <g clip-path="url(#syop-mouth-main-right-2)">
+      <rect x="808" y="320" width="78" height="185" fill="var(--art-4-shade, var(--_art-4-shade, #476280))" />
+      <rect x="818" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="830" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="842" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="854" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+      <rect x="866" y="320" width="2.5" height="185" fill="var(--art-4, #5A7694)" opacity="0.45" />
+    </g>
+    <polygon points="528,484 878,482 882,492 528,494" fill="var(--art-2, #C98A6B)" />
+
+    <!-- Subtle paper grain (auto-disabled on @media print) -->
+    <rect class="art-grain" width="1280" height="720" filter="url(#syop-grain)" />
+  </g>
+</svg>

@@ -4,9 +4,20 @@ import path from 'node:path';
 import { lintSvg } from './lib/lint-core.mjs';
 
 const args = process.argv.slice(2);
-const jsonMode = args.includes('--json');
-const allowCustomViewBox = args.includes('--custom');
-const files = args.filter((a) => !a.startsWith('--'));
+let jsonMode = false;
+let allowCustomViewBox = false;
+const files = [];
+
+for (const a of args) {
+  if (a === '--json') jsonMode = true;
+  else if (a === '--custom') allowCustomViewBox = true;
+  else if (a.startsWith('-')) {
+    console.error(`Unknown flag "${a}". Usage: node lint-svg.mjs [--json] [--custom] <file.svg...>`);
+    process.exit(2);
+  } else {
+    files.push(a);
+  }
+}
 
 if (files.length === 0) {
   console.error('Usage: node lint-svg.mjs [--json] [--custom] <file.svg...>');
@@ -18,10 +29,22 @@ let hasFailure = false;
 
 for (const file of files) {
   const abs = path.resolve(file);
-  const src = fs.readFileSync(abs, 'utf8');
-  const res = lintSvg(src, path.basename(file), { allowCustomViewBox });
-  results.push(res);
-  if (!res.pass) hasFailure = true;
+  try {
+    const src = fs.readFileSync(abs, 'utf8');
+    const res = lintSvg(src, path.basename(file), { allowCustomViewBox });
+    results.push(res);
+    if (!res.pass) hasFailure = true;
+  } catch (err) {
+    hasFailure = true;
+    results.push({
+      name: path.basename(file),
+      pass: false,
+      issues: [`Failed to read file "${file}": ${err.message}`],
+      warnings: [],
+      byteSize: 0,
+      elementCount: 0,
+    });
+  }
 }
 
 if (jsonMode) {

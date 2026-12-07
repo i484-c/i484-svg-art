@@ -4,7 +4,7 @@ import path from 'node:path';
 import { applyPalette, loadPaletteSpec, PALETTE_KEYS } from './lib/palettes.mjs';
 import { PRESETS, getPreset } from './lib/presets.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
-import { parseViewBox, stripGrainFromSvg } from './lib/svg-utils.mjs';
+import { extractRootSvgDimensions, parseViewBox, stripGrainFromSvg, updateRootSvgAttrs } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -17,14 +17,19 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--in' || a === '-i') opts.inFile = argv[++i];
-    else if (a === '--out' || a === '-o') opts.outFile = argv[++i];
-    else if (a === '--palette' || a === '-p') opts.palette = argv[++i];
-    else if (a === '--scale' || a === '-s') opts.scale = Number(argv[++i]);
-    else if (a === '--preset') opts.preset = argv[++i];
+    const nextVal = () => {
+      if (i + 1 >= argv.length) throw new Error(`Missing value for flag "${a}"`);
+      return argv[++i];
+    };
+    if (a === '--in' || a === '-i') opts.inFile = nextVal();
+    else if (a === '--out' || a === '-o') opts.outFile = nextVal();
+    else if (a === '--palette' || a === '-p') opts.palette = nextVal();
+    else if (a === '--scale' || a === '-s') opts.scale = Number(nextVal());
+    else if (a === '--preset') opts.preset = nextVal();
     else if (a === '--no-grain') opts.grain = false;
     else if (a === '--grain') opts.grain = true;
     else if (a.startsWith('--grain=')) opts.grain = a.slice('--grain='.length) !== 'false';
+    else if (a.startsWith('-')) throw new Error(`Unknown flag "${a}"`);
   }
   return opts;
 }
@@ -44,14 +49,17 @@ async function main() {
 
   let svg = fs.readFileSync(path.resolve(opts.inFile), 'utf8');
   const vb = parseViewBox(svg, null);
+  const rootDim = extractRootSvgDimensions(svg);
 
-  let width = vb?.width ?? 1280;
-  let height = vb?.height ?? 720;
+  // Prefer explicit root <svg width height> (e.g. from crop-svg --fit cover/extend) over raw viewBox
+  let width = Math.max(1, Math.round(rootDim?.width ?? vb?.width ?? 1280));
+  let height = Math.max(1, Math.round(rootDim?.height ?? vb?.height ?? 720));
+
   if (opts.preset) {
     const preset = getPreset(opts.preset);
     width = preset.width;
     height = preset.height;
-    if (vb && (vb.width !== preset.width || vb.height !== preset.height)) {
+    if (vb && (Math.round(vb.width) !== preset.width || Math.round(vb.height) !== preset.height)) {
       console.warn(
         `WARN: SVG viewBox (${vb.width}x${vb.height}) does not match preset "${opts.preset}" (${preset.width}x${preset.height}); rendering with center slice crop.`,
       );
@@ -64,28 +72,37 @@ async function main() {
     svg = stripGrainFromSvg(svg);
   }
 
-  const styledSvg = svg.replace(
-    /<svg\b/,
-    '<svg preserveAspectRatio="xMidYMid slice" style="display:block;width:100%;height:100%"',
-  );
+  const styledSvg = updateRootSvgAttrs(svg, {
+    preserveAspectRatio: 'xMidYMid slice',
+    style: 'display:block;width:100%;height:100%',
+  });
   const html = `<!doctype html><html><body style="margin:0;overflow:hidden;width:${width}px;height:${height}px">${styledSvg}</body></html>`;
 
   const chromium = loadPlaywright();
   const browser = await chromium.launch();
+  const cleanup = async () => {
+    try { await browser.close(); } catch { /* ignore */ }
+  };
+  const onSignal = () => { cleanup().finally(() => process.exit(130)); };
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+
   try {
     const page = await browser.newPage({
       viewport: { width, height },
       deviceScaleFactor: opts.scale,
     });
-    await page.setContent(html, { waitUntil: 'load' });
+    await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
     const outPath = path.resolve(opts.outFile);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    await page.screenshot({ path: outPath, clip: { x: 0, y: 0, width, height } });
+    await page.screenshot({ path: outPath, clip: { x: 0, y: 0, width, height }, timeout: 30000 });
     console.log(
       `Exported ${outPath} (${width * opts.scale}x${height * opts.scale}px, scale=${opts.scale}x, grain=${opts.grain}${opts.palette ? `, palette=${opts.palette}` : ''})`,
     );
   } finally {
-    await browser.close();
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+    await cleanup();
   }
 }
 

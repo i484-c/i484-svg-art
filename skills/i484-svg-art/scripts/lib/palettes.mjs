@@ -9,8 +9,12 @@ export const DEFAULT_SHADE_RATIOS = {
   '--art-5': 0.2,
 };
 
+const RESERVED_NS = new Set(['art', 'svg', 'root']);
+const HEX6_RE = /^#[0-9a-fA-F]{6}$/;
+
 /**
- * `@ishibashi/i484-ui` 12 Clarified Matte Pigments for unrestricted (>6 color) artwork palettes.
+ * `@ishibashi/i484-ui` 12 Clarified Matte Pigments reference catalog
+ * (can be mapped to `--art-1`..`--art-5` via host CSS or `ref-palette.json`).
  */
 export const I484_UI_PIGMENTS = {
   '--i484-shu': '#C23B2B',
@@ -140,6 +144,9 @@ function linearToSrgb(c) {
 }
 
 function hexToOklab(hex) {
+  if (typeof hex !== 'string') {
+    throw new Error(`Invalid 6-digit hex color: ${hex}`);
+  }
   const clean = hex.trim().replace(/^#/, '');
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
     throw new Error(`Invalid 6-digit hex color: ${hex}`);
@@ -159,9 +166,13 @@ function hexToOklab(hex) {
 
 /**
  * Mix two 6-digit hex colors in OKLCH space (shorter hue arc, matching CSS `color-mix(in oklch, base, ink ratio)`).
- * Matches Chromium's powerless-hue handling (C < 0.012). Zero external dependencies.
+ * Matches Chromium's powerless-hue handling (C < 0.02) and uses OKLab linear interpolation when both inputs are near-achromatic
+ * so blue-grey shadows never flip to red-brown. Zero external dependencies.
  */
 export function mixOklch(baseHex, inkHex = '#000000', ratio = 0.16) {
+  if (typeof ratio !== 'number' || !Number.isFinite(ratio)) {
+    throw new RangeError(`Invalid mix ratio: ${ratio}`);
+  }
   const [L1, a1, b1] = hexToOklab(baseHex);
   const [L2, a2, b2] = hexToOklab(inkHex);
   const t = Math.max(0, Math.min(1, ratio));
@@ -177,8 +188,9 @@ export function mixOklch(baseHex, inkHex = '#000000', ratio = 0.16) {
   let aOut;
   let bOut;
   if (p1 && p2) {
-    aOut = C;
-    bOut = 0;
+    // Interpolate linearly in OKLab to preserve subtle cool/warm tint without forcing hue=0deg (red-magenta)
+    aOut = a1 * (1 - t) + a2 * t;
+    bOut = b1 * (1 - t) + b2 * t;
   } else if (p2) {
     const h1 = Math.atan2(b1, a1);
     aOut = C * Math.cos(h1);
@@ -229,21 +241,28 @@ export function darkenHex(hex, ratio = 0.16) {
  * Compute OKLab lightness L (0..1) of a 6-digit hex color (used for contrast checks).
  */
 export function hexToOklabL(hex) {
-  const clean = hex.trim().replace(/^#/, '');
-  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
-    throw new Error(`Invalid 6-digit hex color: ${hex}`);
+  return hexToOklab(hex)[0];
+}
+
+function validateTokenMap(map) {
+  if (!map || typeof map !== 'object' || Array.isArray(map)) {
+    throw new Error('Palette token map must be a plain object');
   }
-  const r = srgbToLinear(parseInt(clean.slice(0, 2), 16) / 255);
-  const g = srgbToLinear(parseInt(clean.slice(2, 4), 16) / 255);
-  const b = srgbToLinear(parseInt(clean.slice(4, 6), 16) / 255);
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const clean = {};
+  for (const [k, v] of Object.entries(map)) {
+    if (!/^--(?:art|i484)-[a-z0-9-]+$/i.test(k)) {
+      throw new Error(`Invalid palette token key "${k}"`);
+    }
+    if (typeof v !== 'string' || !HEX6_RE.test(v.trim())) {
+      throw new Error(`Invalid palette token value for "${k}": "${v}" (expected 6-digit #RRGGBB)`);
+    }
+    clean[k] = v.trim().toUpperCase();
+  }
+  return clean;
 }
 
 function buildPaletteTokens(base, ratios = DEFAULT_SHADE_RATIOS) {
-  const tokens = { ...base };
+  const tokens = validateTokenMap(base);
   const shadeInk = tokens['--art-shade-ink'] || '#000000';
   tokens['--art-shade-ink'] = shadeInk;
   for (const [baseKey, defaultRatio] of Object.entries(DEFAULT_SHADE_RATIOS)) {
@@ -270,16 +289,65 @@ export const PALETTES = Object.fromEntries(
 export const PALETTE_KEYS = Object.keys(PALETTES);
 
 /**
+ * Split a comma-separated argument list at top-level parentheses depth 0.
+ */
+function splitTopLevelCommas(str) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth = Math.max(0, depth - 1);
+    else if (ch === ',' && depth === 0) {
+      parts.push(str.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(str.slice(start).trim());
+  return parts;
+}
+
+/**
  * Extract per-artwork shade darken ratios from `@supports (... color-mix ...)` block.
- * Supports both new `--_art-N-shade` and legacy `--art-N-shade`.
+ * Strips CSS comments, supports both `--_art-N-shade` and legacy `--art-N-shade`,
+ * 3/6-digit HEX, and percentages on either the 1st (base) or 2nd (ink) color-mix argument.
  */
 export function extractShadeRatios(svgSource) {
   const ratios = { ...DEFAULT_SHADE_RATIOS };
-  for (const m of svgSource.matchAll(/--_?(art-(?:light|[1-5]))-shade\s*:\s*color-mix\([^;]*(?:black|var\(\s*--art-shade-ink[^)]*\)|#[0-9a-fA-F]{6})\s+([0-9.]+)%\s*\)/g)) {
+  const cleaned = svgSource.replace(/\/\*[\s\S]*?\*\//g, '');
+  const declRe = /--_?(art-(?:light|[1-5]))-shade\s*:\s*color-mix\(/g;
+  let m;
+  while ((m = declRe.exec(cleaned)) !== null) {
     const baseKey = `--${m[1]}`;
-    const pct = parseFloat(m[2]);
-    if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
-      ratios[baseKey] = pct / 100;
+    let depth = 1;
+    let i = m.index + m[0].length;
+    const start = i;
+    while (i < cleaned.length && depth > 0) {
+      if (cleaned[i] === '(') depth++;
+      else if (cleaned[i] === ')') depth--;
+      i++;
+    }
+    if (depth !== 0) continue;
+    const inner = cleaned.slice(start, i - 1);
+    const args = splitTopLevelCommas(inner);
+    if (args.length < 3) continue;
+    const arg1 = args[1];
+    const arg2 = args[2];
+    const pct2 = arg2.match(/(?:black|var\(\s*--art-shade-ink[^)]*\)|#[0-9a-fA-F]{3}(?:[0-9a-fA-F]{3})?)\s+([0-9.]+)%\s*$/i);
+    if (pct2) {
+      const pct = parseFloat(pct2[1]);
+      if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+        ratios[baseKey] = pct / 100;
+      }
+      continue;
+    }
+    const pct1 = arg1.match(/([0-9.]+)%\s*$/);
+    if (pct1) {
+      const pct = parseFloat(pct1[1]);
+      if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+        ratios[baseKey] = (100 - pct) / 100;
+      }
     }
   }
   return ratios;
@@ -291,13 +359,22 @@ export function extractShadeRatios(svgSource) {
  */
 export function loadPaletteSpec(paletteArg, fsModule = null) {
   if (!paletteArg) return 'warm-ivory';
-  if (typeof paletteArg === 'object') return paletteArg;
-  if (PALETTES[paletteArg]) return paletteArg;
-  if (fsModule && (paletteArg.endsWith('.json') || fsModule.existsSync(paletteArg))) {
-    const raw = JSON.parse(fsModule.readFileSync(paletteArg, 'utf8'));
-    return raw.suggestedPalette || raw.tokens || raw;
+  if (typeof paletteArg === 'object') return validateTokenMap(paletteArg);
+  if (typeof paletteArg === 'string' && Object.hasOwn(PALETTES, paletteArg)) return paletteArg;
+  if (fsModule && typeof paletteArg === 'string') {
+    let isFile = false;
+    try {
+      isFile = fsModule.statSync(paletteArg).isFile();
+    } catch {
+      isFile = false;
+    }
+    if (isFile) {
+      const raw = JSON.parse(fsModule.readFileSync(paletteArg, 'utf8'));
+      const tokenObj = raw?.suggestedPalette || raw?.tokens || raw;
+      return validateTokenMap(tokenObj);
+    }
   }
-  return paletteArg;
+  throw new Error(`Unknown palette "${paletteArg}". Available: ${PALETTE_KEYS.join(', ')} (or path to a valid JSON token file)`);
 }
 
 /**
@@ -306,13 +383,102 @@ export function loadPaletteSpec(paletteArg, fsModule = null) {
  */
 export function resolveTokens(baseOrPalette, ratios = DEFAULT_SHADE_RATIOS) {
   if (typeof baseOrPalette === 'string') {
-    const entry = BASE_PALETTES[baseOrPalette];
-    if (!entry) {
+    if (!Object.hasOwn(BASE_PALETTES, baseOrPalette)) {
       throw new Error(`Unknown palette "${baseOrPalette}". Available: ${PALETTE_KEYS.join(', ')}`);
     }
-    return buildPaletteTokens(entry.base, ratios);
+    return buildPaletteTokens(BASE_PALETTES[baseOrPalette].base, ratios);
   }
   return buildPaletteTokens(baseOrPalette, ratios);
+}
+
+/**
+ * Remove `@supports (... color-mix ...) { ... }` blocks using a brace-depth counter
+ * so nested/multi-selector blocks never swallow subsequent CSS rules.
+ */
+function stripColorMixSupportsBlocks(svgSource) {
+  const re = /@supports\s*\(/g;
+  let out = '';
+  let lastIdx = 0;
+  let m;
+  while ((m = re.exec(svgSource)) !== null) {
+    const start = m.index;
+    // Find the matching ')' of @supports(...)
+    let pDepth = 1;
+    let i = start + m[0].length;
+    while (i < svgSource.length && pDepth > 0) {
+      if (svgSource[i] === '(') pDepth++;
+      else if (svgSource[i] === ')') pDepth--;
+      i++;
+    }
+    const cond = svgSource.slice(start, i);
+    if (!/color-mix/i.test(cond)) continue;
+    // Advance to '{'
+    while (i < svgSource.length && /\s/.test(svgSource[i])) i++;
+    if (svgSource[i] !== '{') continue;
+    let bDepth = 1;
+    i++;
+    while (i < svgSource.length && bDepth > 0) {
+      if (svgSource[i] === '{') bDepth++;
+      else if (svgSource[i] === '}') bDepth--;
+      i++;
+    }
+    // Trim leading whitespace before @supports on the same line
+    let trimStart = start;
+    while (trimStart > lastIdx && /[ \t\r\n]/.test(svgSource[trimStart - 1])) trimStart--;
+    out += svgSource.slice(lastIdx, trimStart);
+    lastIdx = i;
+    re.lastIndex = i;
+  }
+  out += svgSource.slice(lastIdx);
+  return out;
+}
+
+/**
+ * Rewrite all `var(--art-*, ...)` calls (including nested `var(--art-N-shade, var(--_art-N-shade, #HEX))`)
+ * using balanced parenthesis scanning.
+ */
+function rewriteArtVarCalls(svgSource, tokens, bake) {
+  let out = '';
+  let i = 0;
+  const len = svgSource.length;
+  while (i < len) {
+    const idx = svgSource.indexOf('var(', i);
+    if (idx === -1) {
+      out += svgSource.slice(i);
+      break;
+    }
+    out += svgSource.slice(i, idx);
+    let depth = 1;
+    let j = idx + 4;
+    while (j < len && depth > 0) {
+      if (svgSource[j] === '(') depth++;
+      else if (svgSource[j] === ')') depth--;
+      j++;
+    }
+    if (depth !== 0) {
+      out += svgSource.slice(idx);
+      break;
+    }
+    const call = svgSource.slice(idx, j);
+    const inner = svgSource.slice(idx + 4, j - 1);
+    const parts = splitTopLevelCommas(inner);
+    const varName = parts[0];
+
+    if (parts.length >= 2 && /^--art-[a-z0-9-]+$/i.test(varName) && Object.hasOwn(tokens, varName)) {
+      const hex = tokens[varName];
+      const fallbackPart = parts.slice(1).join(', ').trim();
+      const nestedMatch = fallbackPart.match(/^var\(\s*(--_art-[a-z0-9-]+-shade)\s*,/i);
+      if (nestedMatch) {
+        out += bake ? hex : `var(${varName}, var(${nestedMatch[1]}, ${hex}))`;
+      } else {
+        out += bake ? hex : `var(${varName}, ${hex})`;
+      }
+    } else {
+      out += call;
+    }
+    i = j;
+  }
+  return out;
 }
 
 /**
@@ -324,24 +490,9 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
   const ratios = extractShadeRatios(svgSource);
   const tokens = resolveTokens(paletteOrTokens, ratios);
 
-  // 1. Nested shade form: var(--art-N-shade, var(--_art-N-shade, #HEX))
-  let out = svgSource.replace(
-    /var\(\s*(--art-[a-z0-9-]+-shade)\s*,\s*var\(\s*(--_art-[a-z0-9-]+-shade)\s*,\s*([^)]+)\)\s*\)/g,
-    (match, shadeVar, internalVar) => {
-      const hex = tokens[shadeVar];
-      if (!hex) return match;
-      return bake ? hex : `var(${shadeVar}, var(${internalVar}, ${hex}))`;
-    },
-  );
+  let out = rewriteArtVarCalls(svgSource, tokens, bake);
 
-  // 2. Single-level var(--art-*, #HEX) (base tokens, --art-shade-ink, and legacy shade tokens; excludes nested var(...))
-  out = out.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^()]+)\)/g, (match, varName) => {
-    const hex = tokens[varName];
-    if (!hex) return match;
-    return bake ? hex : `var(${varName}, ${hex})`;
-  });
-
-  // 2b. When applying a colored-shade-ink palette to an SVG that still uses literal `black P%`, upgrade to `var(--art-shade-ink, #INK) P%`
+  // When applying a colored-shade-ink palette to an SVG that still uses literal `black P%`, upgrade to `var(--art-shade-ink, #INK) P%`
   if (!bake && tokens['--art-shade-ink'] && tokens['--art-shade-ink'] !== '#000000') {
     out = out.replace(
       /(color-mix\(\s*in\s+oklch\s*,\s*var\([^)]+\)\s*,\s*)black(\s+[0-9.]+%\s*\))/g,
@@ -350,14 +501,14 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
   }
 
   if (bake) {
-    out = out.replace(/\s*@supports\s*\([^{]*color-mix[^{]*\)\s*\{[\s\S]*?\}\s*\}/g, '');
+    out = stripColorMixSupportsBlocks(out);
   }
 
   if (stripGrain) {
     out = stripGrainFromSvg(out);
   } else {
     // Remove empty <style> blocks left after bake
-    out = out.replace(/\s*<style>\s*<\/style>\s*/g, '\n');
+    out = out.replace(/\s*<style\b[^>]*>\s*<\/style>\s*/g, '\n');
   }
 
   return out;
@@ -368,13 +519,15 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
  * and .{old}-root scope classes using a 2-pass placeholder strategy with collision detection.
  */
 export function namespaceSvgIds(svgSource, prefix) {
-  const cleanPrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '');
-  if (!cleanPrefix) throw new Error('Namespace prefix must contain alphanumeric characters');
+  if (typeof prefix !== 'string' || !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(prefix) || RESERVED_NS.has(prefix.toLowerCase())) {
+    throw new Error(`Invalid namespace prefix "${prefix}". Must start with a letter, use [a-zA-Z0-9_-], and not be reserved (art, svg, root).`);
+  }
+  const cleanPrefix = prefix;
 
-  const rootMatch = svgSource.match(/\bclass="([a-zA-Z0-9_-]+)-root"/);
-  const oldPrefix = rootMatch ? rootMatch[1] : null;
+  const rootMatch = svgSource.match(/\bclass\s*=\s*(?:"[^"]*\b([a-zA-Z][a-zA-Z0-9_-]*)-root\b[^"]*"|'[^']*\b([a-zA-Z][a-zA-Z0-9_-]*)-root\b[^']*')/);
+  const oldPrefix = rootMatch ? (rootMatch[1] || rootMatch[2]) : null;
 
-  const ids = [...new Set([...svgSource.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))];
+  const ids = [...new Set([...svgSource.matchAll(/\bid\s*=\s*(?:"([^"]+)"|'([^']+)')/g)].map((m) => m[1] ?? m[2]))];
   const mapping = new Map();
   const targets = new Set();
 
@@ -397,20 +550,23 @@ export function namespaceSvgIds(svgSource, prefix) {
     placeholders.set(token, nextId);
     const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     out = out
-      .replace(new RegExp(`\\bid="${escaped}"`, 'g'), `id="${token}"`)
-      .replace(new RegExp(`url\\(#${escaped}\\)`, 'g'), `url(#${token})`)
-      .replace(new RegExp(`href="#${escaped}"`, 'g'), `href="#${token}"`);
+      .replace(new RegExp(`(\\bid\\s*=\\s*)(["'])${escaped}\\2`, 'g'), (_, p1, q) => `${p1}${q}${token}${q}`)
+      .replace(new RegExp(`url\\(\\s*(["']?)#${escaped}\\1\\s*\\)`, 'g'), (_, q) => `url(${q}#${token}${q})`)
+      .replace(new RegExp(`(\\b(?:xlink:)?href\\s*=\\s*)(["'])#${escaped}\\2`, 'g'), (_, p1, q) => `${p1}${q}#${token}${q}`);
   }
 
   for (const [token, nextId] of placeholders.entries()) {
-    out = out.replaceAll(token, nextId);
+    out = out.replaceAll(token, () => nextId);
   }
 
   if (oldPrefix && oldPrefix !== cleanPrefix) {
     const escapedOld = oldPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     out = out
-      .replace(new RegExp(`\\bclass="${escapedOld}-root"`, 'g'), `class="${cleanPrefix}-root"`)
-      .replace(new RegExp(`\\.${escapedOld}-root\\b`, 'g'), `.${cleanPrefix}-root`);
+      .replace(
+        new RegExp(`(\\bclass\\s*=\\s*)(["'])([^"']*)\\2`, 'g'),
+        (_, p1, q, clsList) => `${p1}${q}${clsList.replace(new RegExp(`\\b${escapedOld}-root\\b`, 'g'), () => `${cleanPrefix}-root`)}${q}`,
+      )
+      .replace(new RegExp(`\\.${escapedOld}-root\\b`, 'g'), () => `.${cleanPrefix}-root`);
   }
 
   return out;

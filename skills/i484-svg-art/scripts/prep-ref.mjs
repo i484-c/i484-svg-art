@@ -93,7 +93,7 @@ async function main() {
         }
 
         // Helper: draw photo into target rect using fitMode
-        function drawFitted(ctx, cw, ch) {
+        function drawFitted(ctx, cw, ch, { drawHatch = false } = {}) {
           const srcRatio = srcW / srcH;
           const dstRatio = cw / ch;
           ctx.fillStyle = '#e8e4dc';
@@ -111,8 +111,9 @@ async function main() {
               sy = (srcH - sh) / 2;
             }
             ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+            return { dx: 0, dy: 0, dw: cw, dh: ch };
           } else if (fitMode === 'extend') {
-            // Fit inside and sample edge strips to indicate flat-plane extension zones
+            // Fit inside and indicate flat-plane extension zones ONLY on visual gridCanvas (never analysis canvas)
             let dw = cw;
             let dh = ch;
             let dx = 0;
@@ -125,24 +126,27 @@ async function main() {
               dx = (cw - dw) / 2;
             }
             ctx.drawImage(img, 0, 0, srcW, srcH, dx, dy, dw, dh);
-            // Hatch extension margins subtly
-            ctx.save();
-            ctx.fillStyle = 'rgba(20, 20, 20, 0.35)';
-            if (dx > 0) {
-              ctx.fillRect(0, 0, dx, ch);
-              ctx.fillRect(dx + dw, 0, cw - (dx + dw), ch);
+            if (drawHatch) {
+              ctx.save();
+              ctx.fillStyle = 'rgba(20, 20, 20, 0.35)';
+              if (dx > 0) {
+                ctx.fillRect(0, 0, dx, ch);
+                ctx.fillRect(dx + dw, 0, cw - (dx + dw), ch);
+              }
+              if (dy > 0) {
+                ctx.fillRect(0, 0, cw, dy);
+                ctx.fillRect(0, dy + dh, cw, ch - (dy + dh));
+              }
+              ctx.restore();
             }
-            if (dy > 0) {
-              ctx.fillRect(0, 0, cw, dy);
-              ctx.fillRect(0, dy + dh, cw, ch - (dy + dh));
-            }
-            ctx.restore();
+            return { dx, dy, dw, dh };
           } else {
             ctx.drawImage(img, 0, 0, srcW, srcH, 0, 0, cw, ch);
+            return { dx: 0, dy: 0, dw: cw, dh: ch };
           }
         }
 
-        // 1. Downsampled analysis canvas (~160px on longer side)
+        // 1. Downsampled analysis canvas (~160px on longer side) — analyze ONLY real photo pixels [dx, dy, dw, dh]
         const scale = 160 / Math.max(vbW, vbH);
         const aw = Math.max(32, Math.round(vbW * scale));
         const ah = Math.max(32, Math.round(vbH * scale));
@@ -150,8 +154,12 @@ async function main() {
         aCanvas.width = aw;
         aCanvas.height = ah;
         const aCtx = aCanvas.getContext('2d');
-        drawFitted(aCtx, aw, ah);
+        const photoBox = drawFitted(aCtx, aw, ah, { drawHatch: false });
         const aData = aCtx.getImageData(0, 0, aw, ah).data;
+        const pX0 = Math.max(0, Math.min(aw - 1, Math.round(photoBox.dx)));
+        const pY0 = Math.max(0, Math.min(ah - 1, Math.round(photoBox.dy)));
+        const pX1 = Math.max(pX0 + 1, Math.min(aw, Math.round(photoBox.dx + photoBox.dw)));
+        const pY1 = Math.max(pY0 + 1, Math.min(ah, Math.round(photoBox.dy + photoBox.dh)));
 
         // sRGB [0..255] -> OKLab [L, a, b]
         const srgbToLin = (v) => {
@@ -186,6 +194,14 @@ async function main() {
         }
 
         const nPix = aw * ah;
+        const validMask = new Uint8Array(nPix);
+        let validCount = 0;
+        for (let y = pY0; y < pY1; y++) {
+          for (let x = pX0; x < pX1; x++) {
+            validMask[y * aw + x] = 1;
+            validCount++;
+          }
+        }
         const labs = new Float32Array(nPix * 3);
         const gray = new Float32Array(nPix);
         for (let i = 0; i < nPix; i++) {
@@ -199,17 +215,19 @@ async function main() {
           gray[i] = L;
         }
 
-        // Deterministic k-means++ seeding in OKLab
+        // Deterministic k-means++ seeding in OKLab (restricted to real photo pixels)
         const centers = [];
-        // Seed 0: median-luminance pixel at top-center (usually sky/bg)
-        const seed0 = Math.min(nPix - 1, Math.floor(ah * 0.1) * aw + Math.floor(aw * 0.5));
+        const pH = pY1 - pY0;
+        const pW = pX1 - pX0;
+        const seed0 = Math.min(nPix - 1, (pY0 + Math.floor(pH * 0.1)) * aw + (pX0 + Math.floor(pW * 0.5)));
         centers.push([labs[seed0 * 3], labs[seed0 * 3 + 1], labs[seed0 * 3 + 2]]);
         const minDist = new Float32Array(nPix).fill(Infinity);
         for (let c = 1; c < kColors; c++) {
           const last = centers[c - 1];
-          let farthestIdx = 0;
+          let farthestIdx = seed0;
           let farthestDist = -1;
           for (let i = 0; i < nPix; i++) {
+            if (!validMask[i]) continue;
             const dL = labs[i * 3] - last[0];
             const da = labs[i * 3 + 1] - last[1];
             const db = labs[i * 3 + 2] - last[2];
@@ -227,6 +245,7 @@ async function main() {
         for (let iter = 0; iter < 14; iter++) {
           const sums = Array.from({ length: kColors }, () => [0, 0, 0, 0]);
           for (let i = 0; i < nPix; i++) {
+            if (!validMask[i]) continue;
             const L = labs[i * 3];
             const a = labs[i * 3 + 1];
             const b = labs[i * 3 + 2];
@@ -257,7 +276,7 @@ async function main() {
           }
         }
 
-        // Cluster stats + bboxes in viewBox coordinates
+        // Cluster stats + bboxes in viewBox coordinates (real photo pixels only)
         const stats = Array.from({ length: kColors }, (_, idx) => ({
           rawIdx: idx,
           hex: oklabToHex(centers[idx][0], centers[idx][1], centers[idx][2]),
@@ -268,8 +287,8 @@ async function main() {
           maxX: 0,
           maxY: 0,
         }));
-        for (let y = 0; y < ah; y++) {
-          for (let x = 0; x < aw; x++) {
+        for (let y = pY0; y < pY1; y++) {
+          for (let x = pX0; x < pX1; x++) {
             const st = stats[assign[y * aw + x]];
             st.count++;
             if (x < st.minX) st.minX = x;
@@ -288,7 +307,7 @@ async function main() {
           index: idx,
           hex: st.hex,
           oklabL: st.oklabL,
-          areaRatio: Number((st.count / nPix).toFixed(3)),
+          areaRatio: Number((st.count / Math.max(1, validCount)).toFixed(3)),
           bbox:
             st.count > 0
               ? {
@@ -320,12 +339,12 @@ async function main() {
         }
         pCtx.putImageData(pImg, 0, 0);
 
-        // 2. Sobel edge strength map + horizon candidate
+        // 2. Sobel edge strength map + horizon candidate (real photo region only)
         const edgeMag = new Float32Array(nPix);
         const rowHorizEnergy = new Float32Array(ah);
         let maxMag = 0.0001;
-        for (let y = 1; y < ah - 1; y++) {
-          for (let x = 1; x < aw - 1; x++) {
+        for (let y = Math.max(1, pY0 + 1); y < Math.min(ah - 1, pY1 - 1); y++) {
+          for (let x = Math.max(1, pX0 + 1); x < Math.min(aw - 1, pX1 - 1); x++) {
             const g00 = gray[(y - 1) * aw + (x - 1)];
             const g01 = gray[(y - 1) * aw + x];
             const g02 = gray[(y - 1) * aw + (x + 1)];
@@ -342,9 +361,9 @@ async function main() {
             rowHorizEnergy[y] += Math.abs(gy);
           }
         }
-        let bestRow = Math.round(ah * 0.65);
+        let bestRow = pY0 + Math.round(pH * 0.65);
         let bestEnergy = -1;
-        for (let y = Math.floor(ah * 0.2); y <= Math.floor(ah * 0.85); y++) {
+        for (let y = pY0 + Math.floor(pH * 0.2); y <= pY0 + Math.floor(pH * 0.85); y++) {
           if (rowHorizEnergy[y] > bestEnergy) {
             bestEnergy = rowHorizEnergy[y];
             bestRow = y;
@@ -388,10 +407,10 @@ async function main() {
           };
         }
         const edges = {
-          top: analyzeEdge(Array.from({ length: aw }, (_, x) => [x, 0])),
-          bottom: analyzeEdge(Array.from({ length: aw }, (_, x) => [x, ah - 1])),
-          left: analyzeEdge(Array.from({ length: ah }, (_, y) => [0, y])),
-          right: analyzeEdge(Array.from({ length: ah }, (_, y) => [aw - 1, y])),
+          top: analyzeEdge(Array.from({ length: pX1 - pX0 }, (_, i) => [pX0 + i, pY0])),
+          bottom: analyzeEdge(Array.from({ length: pX1 - pX0 }, (_, i) => [pX0 + i, pY1 - 1])),
+          left: analyzeEdge(Array.from({ length: pY1 - pY0 }, (_, i) => [pX0, pY0 + i])),
+          right: analyzeEdge(Array.from({ length: pY1 - pY0 }, (_, i) => [pX1 - 1, pY0 + i])),
         };
 
         // 4. Render coordinate-gridded full photo canvas (scaled to max 960px wide for sheet clarity)
@@ -401,7 +420,7 @@ async function main() {
         gridCanvas.width = mainW;
         gridCanvas.height = mainH;
         const gCtx = gridCanvas.getContext('2d');
-        drawFitted(gCtx, mainW, mainH);
+        drawFitted(gCtx, mainW, mainH, { drawHatch: true });
 
         const sx = mainW / vbW;
         const sy = mainH / vbH;
@@ -490,9 +509,9 @@ async function main() {
         let skyA = 0;
         let skyB = 0;
         let skyN = 0;
-        const skyBandH = Math.max(4, Math.floor(ah * 0.42));
-        for (let y = 0; y < skyBandH; y++) {
-          for (let x = 0; x < aw; x++) {
+        const skyBandH = Math.max(4, Math.floor(pH * 0.42));
+        for (let y = pY0; y < Math.min(pY1, pY0 + skyBandH); y++) {
+          for (let x = pX0; x < pX1; x++) {
             const idx = y * aw + x;
             const c = clusterLab[remap[assign[idx]]];
             // Include pixels in the same hue family (or brighter sky gradient) as the top edge

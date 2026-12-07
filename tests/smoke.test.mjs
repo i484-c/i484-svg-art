@@ -147,7 +147,7 @@ test('nested -shade fallback and per-artwork shade ratio extraction work with ap
 
 test('Phase 4: lintSvg catches style stroke, security/external refs, disallowed elements, and non-preset viewBox', () => {
   const base = (inner, vb = '0 0 1280 720') =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="test"><g class="x-root"><rect fill="var(--art-1, #E99DB4)"/><rect fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))"/>${inner}</g></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="test"><defs><style>@supports (color: color-mix(in oklch, red, black)) { .x-root { --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%); } }</style></defs><g class="x-root"><rect width="100" height="100" fill="var(--art-1, #E99DB4)"/><rect width="100" height="100" fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))"/>${inner}</g></svg>`;
 
   assert.equal(lintSvg(base('<rect style="stroke:#000;fill:var(--art-1,#E99DB4)"/>')).pass, false);
   assert.equal(lintSvg(base('<style>.bad { stroke: #111; }</style>')).pass, false);

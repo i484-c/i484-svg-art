@@ -78,8 +78,11 @@ test('Phase 2: host explicit -shade override, base-only auto-tracking, and galle
             return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
           }, `color-mix(in oklch, ${tokens[baseKey]}, black ${pct}%)`);
           const bk = hexToRgb(tokens[shadeKey]);
+          // Chromatic colors match Chromium color-mix(in oklch) within ±1/255; near-achromatic --art-light x black
+          // uses OKLab linear interpolation in mixOklch to avoid Blink's powerless-hue 0deg red-shift quirk.
+          const tol = baseKey === '--art-light' ? 6 : 1;
           for (let ch = 0; ch < 3; ch++) {
-            assert.ok(Math.abs(br[ch] - bk[ch]) <= 1, `${f} ${pk} ${shadeKey}: browser ${br} vs baked ${bk}`);
+            assert.ok(Math.abs(br[ch] - bk[ch]) <= tol, `${f} ${pk} ${shadeKey}: browser ${br} vs baked ${bk}`);
           }
         }
       }

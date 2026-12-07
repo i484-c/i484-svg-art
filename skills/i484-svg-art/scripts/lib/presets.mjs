@@ -30,9 +30,8 @@ export const PRESETS = {
 };
 
 export function getPreset(name) {
-  const preset = PRESETS[name];
-  if (!preset) {
+  if (typeof name !== 'string' || !Object.hasOwn(PRESETS, name)) {
     throw new Error(`Unknown preset "${name}". Available: ${Object.keys(PRESETS).join(', ')}`);
   }
-  return preset;
+  return PRESETS[name];
 }

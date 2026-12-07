@@ -323,7 +323,9 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       let skyInter = 0;
       let skyUnion = 0;
       const missingMask = new Uint8Array(nPix);
+      const extraMask = new Uint8Array(nPix);
       let missingCount = 0;
+      let extraCount = 0;
       for (let i = 0; i < nPix; i++) {
         const isSvgBg =
           Math.abs(sData[i * 4] - bgR) <= 7 &&
@@ -337,58 +339,69 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
           missingMask[i] = 1;
           missingCount++;
         }
+        // Extra mass: photo is empty sky, but SVG invented a structure
+        if (pSky[i] && !sSky[i]) {
+          extraMask[i] = 1;
+          extraCount++;
+        }
       }
       const skyIoU = skyUnion > 0 ? Number((skyInter / skyUnion).toFixed(3)) : 1;
       const missingMassRatio = Number((missingCount / nPix).toFixed(3));
+      const extraMassRatio = Number((extraCount / nPix).toFixed(3));
 
-      // Find contiguous missing-mass regions (>= 0.4% of canvas area)
-      const mmVis = new Uint8Array(nPix);
-      const mmQ = new Int32Array(nPix);
-      const missingMassRegions = [];
-      const minRegionPx = Math.max(12, Math.round(nPix * 0.004));
-      for (let start = 0; start < nPix; start++) {
-        if (!missingMask[start] || mmVis[start]) continue;
-        let h = 0;
-        let t = 0;
-        mmQ[t++] = start;
-        mmVis[start] = 1;
-        let minX = aw;
-        let maxX = 0;
-        let minY = ah;
-        let maxY = 0;
-        while (h < t) {
-          const cur = mmQ[h++];
-          const cx = cur % aw;
-          const cy = (cur - cx) / aw;
-          if (cx < minX) minX = cx;
-          if (cx > maxX) maxX = cx;
-          if (cy < minY) minY = cy;
-          if (cy > maxY) maxY = cy;
-          for (const nb of [cur - 1, cur + 1, cur - aw, cur + aw]) {
-            if (nb < 0 || nb >= nPix || mmVis[nb] || !missingMask[nb]) continue;
-            if (Math.abs((nb % aw) - cx) > 1) continue;
-            mmVis[nb] = 1;
-            mmQ[t++] = nb;
+      // Helper: find contiguous mask regions (>= 0.4% of canvas area)
+      const findRegions = (mask) => {
+        const vis = new Uint8Array(nPix);
+        const q = new Int32Array(nPix);
+        const regions = [];
+        const minRegionPx = Math.max(12, Math.round(nPix * 0.004));
+        for (let start = 0; start < nPix; start++) {
+          if (!mask[start] || vis[start]) continue;
+          let h = 0;
+          let t = 0;
+          q[t++] = start;
+          vis[start] = 1;
+          let minX = aw;
+          let maxX = 0;
+          let minY = ah;
+          let maxY = 0;
+          while (h < t) {
+            const cur = q[h++];
+            const cx = cur % aw;
+            const cy = (cur - cx) / aw;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+            for (const nb of [cur - 1, cur + 1, cur - aw, cur + aw]) {
+              if (nb < 0 || nb >= nPix || vis[nb] || !mask[nb]) continue;
+              if (Math.abs((nb % aw) - cx) > 1) continue;
+              vis[nb] = 1;
+              q[t++] = nb;
+            }
+          }
+          if (t >= minRegionPx) {
+            const midX = (minX + maxX) / 2;
+            const midY = (minY + maxY) / 2;
+            const cc = Math.min(cols - 1, Math.floor((midX / aw) * cols));
+            const rr = Math.min(rows - 1, Math.floor((midY / ah) * rows));
+            regions.push({
+              cell: `${colNames[cc]}${rr + 1}`,
+              areaRatio: Number((t / nPix).toFixed(3)),
+              bbox: {
+                x: Math.round((minX / aw) * vbW),
+                y: Math.round((minY / ah) * vbH),
+                w: Math.round(((maxX - minX + 1) / aw) * vbW),
+                h: Math.round(((maxY - minY + 1) / ah) * vbH),
+              },
+            });
           }
         }
-        if (t >= minRegionPx) {
-          const midX = (minX + maxX) / 2;
-          const midY = (minY + maxY) / 2;
-          const cc = Math.min(cols - 1, Math.floor((midX / aw) * cols));
-          const rr = Math.min(rows - 1, Math.floor((midY / ah) * rows));
-          missingMassRegions.push({
-            cell: `${colNames[cc]}${rr + 1}`,
-            areaRatio: Number((t / nPix).toFixed(3)),
-            bbox: {
-              x: Math.round((minX / aw) * vbW),
-              y: Math.round((minY / ah) * vbH),
-              w: Math.round(((maxX - minX + 1) / aw) * vbW),
-              h: Math.round(((maxY - minY + 1) / ah) * vbH),
-            },
-          });
-        }
-      }
-      missingMassRegions.sort((a, b) => b.areaRatio - a.areaRatio);
+        regions.sort((a, b) => b.areaRatio - a.areaRatio);
+        return regions;
+      };
+      const missingMassRegions = findRegions(missingMask);
+      const extraMassRegions = findRegions(extraMask);
 
       // 2. Render 2-panel visual overlay sheet (Left: Photo + 48% SVG overlay, Right: Edge Diff Heatmap)
       const panelW = 720;
@@ -407,7 +420,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       ctx.fillStyle = '#f2efe8';
       ctx.font = '700 13px system-ui, -apple-system, sans-serif';
       ctx.fillText(
-        `Photo x SVG Overlay QA — edgeF1=${edgeF1}, skyIoU=${skyIoU}, missingMass=${missingMassRegions.length} (Yellow box = missing subject mass)`,
+        `Photo x SVG Overlay QA — edgeF1=${edgeF1}, skyIoU=${skyIoU}, missing=${missingMassRegions.length} (Yellow), extra=${extraMassRegions.length} (Magenta)`,
         pad,
         19,
       );
@@ -443,15 +456,16 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
           ctx.fillText(`${colNames[c]}${r + 1}`, (panelW / cols) * c + 8, (panelH / rows) * r + 15);
         }
       }
-      // Highlight missing-mass void boxes in bright amber-yellow on left overlay panel
+      // Highlight missing-mass (Yellow) and extra invented mass (Magenta)
       ctx.strokeStyle = '#ffcb2e';
       ctx.lineWidth = 2.5;
       for (const reg of missingMassRegions.slice(0, 5)) {
-        const rx = (reg.bbox.x / vbW) * panelW;
-        const ry = (reg.bbox.y / vbH) * panelH;
-        const rw = (reg.bbox.w / vbW) * panelW;
-        const rh = (reg.bbox.h / vbH) * panelH;
-        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.strokeRect((reg.bbox.x / vbW) * panelW, (reg.bbox.y / vbH) * panelH, (reg.bbox.w / vbW) * panelW, (reg.bbox.h / vbH) * panelH);
+      }
+      ctx.strokeStyle = '#ff54b0';
+      ctx.lineWidth = 2.5;
+      for (const reg of extraMassRegions.slice(0, 5)) {
+        ctx.strokeRect((reg.bbox.x / vbW) * panelW, (reg.bbox.y / vbH) * panelH, (reg.bbox.w / vbW) * panelW, (reg.bbox.h / vbH) * panelH);
       }
       ctx.restore();
 
@@ -473,15 +487,16 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
         ctx.lineTo(panelW, (panelH / rows) * r);
         ctx.stroke();
       }
-      // Highlight missing-mass void boxes in bright amber-yellow on left overlay panel
+      // Highlight missing-mass (Yellow) and extra invented mass (Magenta)
       ctx.strokeStyle = '#ffcb2e';
       ctx.lineWidth = 2.5;
       for (const reg of missingMassRegions.slice(0, 5)) {
-        const rx = (reg.bbox.x / vbW) * panelW;
-        const ry = (reg.bbox.y / vbH) * panelH;
-        const rw = (reg.bbox.w / vbW) * panelW;
-        const rh = (reg.bbox.h / vbH) * panelH;
-        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.strokeRect((reg.bbox.x / vbW) * panelW, (reg.bbox.y / vbH) * panelH, (reg.bbox.w / vbW) * panelW, (reg.bbox.h / vbH) * panelH);
+      }
+      ctx.strokeStyle = '#ff54b0';
+      ctx.lineWidth = 2.5;
+      for (const reg of extraMassRegions.slice(0, 5)) {
+        ctx.strokeRect((reg.bbox.x / vbW) * panelW, (reg.bbox.y / vbH) * panelH, (reg.bbox.w / vbW) * panelW, (reg.bbox.h / vbH) * panelH);
       }
       ctx.restore();
 
@@ -492,6 +507,8 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
           luminanceCorr,
           missingMassRatio,
           missingMassRegions: missingMassRegions.slice(0, 5),
+          extraMassRatio,
+          extraMassRegions: extraMassRegions.slice(0, 5),
           edgeBoundary,
           topDiffHints: diffHints.slice(0, 3),
         },

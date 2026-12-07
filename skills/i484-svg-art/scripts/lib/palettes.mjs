@@ -7,6 +7,24 @@ export const DEFAULT_SHADE_RATIOS = {
   '--art-5': 0.2,
 };
 
+/**
+ * `@ishibashi/i484-ui` 12 Clarified Matte Pigments for unrestricted (>6 color) artwork palettes.
+ */
+export const I484_UI_PIGMENTS = {
+  '--i484-shu': '#C23B2B',
+  '--i484-enji': '#B0334B',
+  '--i484-kaki': '#C9643B',
+  '--i484-oudo': '#D6941E',
+  '--i484-kihada': '#DFDF24',
+  '--i484-wakakusa': '#6B9938',
+  '--i484-fukamidori': '#22734E',
+  '--i484-seiji': '#1F7578',
+  '--i484-asagi': '#2C749E',
+  '--i484-ai': '#255091',
+  '--i484-fujizumi': '#5F518A',
+  '--i484-haicha': '#6B6054',
+};
+
 const BASE_PALETTES = {
   'warm-ivory': {
     label: 'Warm Ivory (Light)',

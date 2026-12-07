@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PALETTES, PALETTE_KEYS, applyPalette, extractShadeRatios, hexToOklabL, resolveTokens } from './lib/palettes.mjs';
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
+import { analyzeCraftAndAdjacency, analyzePhotoMatch } from './lib/qa-vision.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -417,6 +418,7 @@ async function main() {
   const metrics = [];
   const themeChecks = [];
   const contrastWarnings = [];
+  const photoChecks = [];
 
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 920 }, deviceScaleFactor: 1 });
@@ -446,13 +448,21 @@ async function main() {
     await page.setContent(buildThumbGridHtml(entries, opts.thumbPalettes), { waitUntil: 'load' });
     await page.screenshot({ path: path.join(outDir, 'thumbnails-check.png'), fullPage: true });
 
-    // 3. Quantitative metrics, safe-area gate, standalone <img>, parent theme reactivity, OKLab contrast
+    // 3. Quantitative metrics, safe-area gate, craft/sliver-gap & adjacency checks, photo overlay QA, theme reactivity, OKLab contrast
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const entry of entries) {
       const m = await computeCanvasMetrics(page, entry.svg, entry.vb, opts.safeArea);
+      const craft = await analyzeCraftAndAdjacency(page, entry.svg, entry.vb, opts.minContrastL);
       const negativeSpacePass = m.negativeSpaceRatio >= opts.minNegativeSpace;
       const safeAreaPass = m.safeAreaInkDensity === null || m.safeAreaInkDensity <= opts.maxSafeAreaInk;
-      metrics.push({ name: entry.name, ...m, negativeSpacePass, safeAreaPass });
+      metrics.push({ name: entry.name, ...m, ...craft, negativeSpacePass, safeAreaPass });
+
+      if (photoDataUrl) {
+        const pm = await analyzePhotoMatch(page, entry.svg, photoDataUrl, entry.vb);
+        photoChecks.push({ name: entry.name, ...pm.metrics });
+        const b64 = pm.overlayPng.replace(/^data:image\/png;base64,/, '');
+        fs.writeFileSync(path.join(outDir, `${entry.name}-overlay.png`), Buffer.from(b64, 'base64'));
+      }
 
       const tc = await verifyParentThemeReactivity(page, entry.svg);
       themeChecks.push({ name: entry.name, ...tc });
@@ -500,6 +510,7 @@ async function main() {
     },
     lint: entries.map((e) => e.lint),
     metrics,
+    photoChecks,
     themeChecks,
     contrastWarnings,
     printChecks,

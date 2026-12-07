@@ -214,10 +214,10 @@
       <polygon points="0,588 124,578 0,636" fill="var(--art-4-shade, #6E8D9E)" opacity="0.55" />
     </g>
 
-    <!-- Right bank -->
+    <!-- Right bank (geometric stepped embankment & sculpted canopy planes, no circle blobs) -->
     <g>
-      <circle cx="1172" cy="508" r="34" fill="var(--art-5-shade, #316A60)" />
-      <circle cx="1224" cy="496" r="46" fill="var(--art-5, #46877B)" />
+      <path d="M 1138,524 L 1138,504 Q 1166,474 1198,488 L 1208,524 Z" fill="var(--art-5-shade, #316A60)" />
+      <path d="M 1184,524 L 1196,472 Q 1236,448 1280,468 L 1280,524 Z" fill="var(--art-5, #46877B)" />
       <rect x="1126" y="520" width="154" height="22" fill="var(--art-5-shade, #316A60)" />
       <polygon points="1076,540 1280,540 1280,574 1118,554" fill="var(--art-5, #46877B)" />
       <polygon points="1132,554 1280,572 1280,588 1162,570" fill="var(--art-3, #E2AE55)" />

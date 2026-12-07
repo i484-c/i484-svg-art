@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { PALETTE_KEYS, applyPalette } from './lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, applyPalette } from './lib/palettes.mjs';
 import { lintSvg } from './lib/lint-core.mjs';
 
 const require = createRequire(import.meta.url);
@@ -47,44 +47,27 @@ function parseArgs(argv) {
   return opts;
 }
 
-function buildSingleCompareHtml(svgSource, photoDataUrl = null) {
-  const panels = photoDataUrl
-    ? `<div class="panel"><img src="${photoDataUrl}" alt="Reference photo" /><span class="tag">SOURCE PHOTO</span></div>
-       <div class="panel">${svgSource}</div>`
-    : `<div class="panel single">${svgSource}</div>`;
-  const cols = photoDataUrl ? '1fr 1fr' : '1fr';
-  const width = photoDataUrl ? 1576 : 1280;
-  const height = photoDataUrl ? 440 : 720;
-
-  return `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8" />
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #ffffff; padding: 12px; }
-  .grid { display: grid; grid-template-columns: ${cols}; gap: 12px; width: ${width}px; }
-  .panel { width: ${photoDataUrl ? 782 : 1280}px; height: ${height}px; overflow: hidden; position: relative; background: #eee; }
-  .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .panel svg { display: block; width: 100%; height: 100%; }
-  .tag {
-    position: absolute; left: 12px; top: 12px;
-    background: rgba(20, 20, 20, 0.72); color: #fff;
-    font: 600 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px;
-    letter-spacing: 0.04em;
-  }
-</style>
-</head>
-<body>
-  <div class="grid">${panels}</div>
-</body>
-</html>`;
+function parseViewBox(svgSource) {
+  const m = svgSource.match(/\bviewBox="\s*([0-9.-]+)\s+([0-9.-]+)\s+([0-9.]+)\s+([0-9.]+)\s*"/);
+  if (!m) return { width: 1280, height: 720, ratio: 16 / 9 };
+  const width = parseFloat(m[3]) || 1280;
+  const height = parseFloat(m[4]) || 720;
+  return { width, height, ratio: width / height };
 }
 
-function buildFourPanelHtml(svgSource, palettes, photoDataUrl = null) {
+function escapeAttr(str) {
+  return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+
+function wrapSvgIframe(svgSource) {
+  const doc = `<!doctype html><html><body style="margin:0;overflow:hidden;background:transparent">${svgSource.replace(/<svg\b/, '<svg style="display:block;width:100%;height:100%"')}</body></html>`;
+  return `<iframe sandbox="allow-same-origin" srcdoc="${escapeAttr(doc)}" style="border:0;display:block;width:100%;height:100%"></iframe>`;
+}
+
+function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = null) {
   const activePalettes = photoDataUrl ? palettes.slice(0, 3) : palettes.slice(0, 4);
   const svgPanels = activePalettes
-    .map((key) => `<div class="panel">${applyPalette(svgSource, key, { bake: false })}</div>`)
+    .map((key) => `<div class="panel">${wrapSvgIframe(applyPalette(svgSource, key, { bake: false }))}</div>`)
     .join('\n');
 
   const photoPanel = photoDataUrl
@@ -98,10 +81,9 @@ function buildFourPanelHtml(svgSource, palettes, photoDataUrl = null) {
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #ffffff; padding: 12px; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 1576px; }
-  .panel { width: 782px; height: 440px; overflow: hidden; position: relative; background: #eee; }
+  .grid { display: grid; grid-template-columns: ${panelW}px ${panelW}px; gap: 12px; }
+  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #eee; }
   .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .panel svg { display: block; width: 100%; height: 100%; }
   .tag {
     position: absolute; left: 12px; top: 12px;
     background: rgba(20, 20, 20, 0.72); color: #fff;
@@ -116,15 +98,47 @@ function buildFourPanelHtml(svgSource, palettes, photoDataUrl = null) {
 </html>`;
 }
 
+function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null) {
+  const panels = photoDataUrl
+    ? `<div class="panel"><img src="${photoDataUrl}" alt="Reference photo" /><span class="tag">SOURCE PHOTO</span></div>
+       <div class="panel">${wrapSvgIframe(svgSource)}</div>`
+    : `<div class="panel">${wrapSvgIframe(svgSource)}</div>`;
+  const cols = photoDataUrl ? `${panelW}px ${panelW}px` : `${panelW}px`;
+
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #ffffff; padding: 12px; }
+  .grid { display: grid; grid-template-columns: ${cols}; gap: 12px; }
+  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #eee; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .tag {
+    position: absolute; left: 12px; top: 12px;
+    background: rgba(20, 20, 20, 0.72); color: #fff;
+    font: 600 12px/1 system-ui, sans-serif; padding: 6px 10px; border-radius: 999px;
+    letter-spacing: 0.04em;
+  }
+</style>
+</head>
+<body>
+  <div class="grid">${panels}</div>
+</body>
+</html>`;
+}
+
 function buildThumbGridHtml(entries) {
   const rows = entries
-    .map(
-      ({ svg }) => `
+    .map(({ svg, vb }) => {
+      const h = Math.max(90, Math.round(320 / vb.ratio));
+      return `
       <div class="row">
-        <div class="thumb">${applyPalette(svg, 'warm-ivory', { bake: false })}</div>
-        <div class="thumb">${applyPalette(svg, 'deep-teal', { bake: false })}</div>
-      </div>`,
-    )
+        <div class="thumb" style="height:${h}px">${wrapSvgIframe(applyPalette(svg, 'warm-ivory', { bake: false }))}</div>
+        <div class="thumb" style="height:${h}px">${wrapSvgIframe(applyPalette(svg, 'deep-teal', { bake: false }))}</div>
+      </div>`;
+    })
     .join('\n');
 
   return `<!doctype html>
@@ -136,18 +150,101 @@ function buildThumbGridHtml(entries) {
   body { background: #f4f4f2; padding: 20px; }
   .wrap { display: flex; flex-direction: column; gap: 16px; width: 656px; }
   .row { display: grid; grid-template-columns: 320px 320px; gap: 16px; }
-  .thumb { width: 320px; height: 180px; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-  .thumb svg { display: block; width: 100%; height: 100%; }
+  .thumb { width: 320px; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 </style>
 </head>
 <body><div class="wrap">${rows}</div></body>
 </html>`;
 }
 
+async function computeCanvasMetrics(page, svgSource, vb) {
+  const sampleW = 320;
+  const sampleH = Math.max(60, Math.round(sampleW / vb.ratio));
+  const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
+  const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
+  const targetBg = bgMatch
+    ? [
+        parseInt(bgMatch[1].slice(0, 2), 16),
+        parseInt(bgMatch[1].slice(2, 4), 16),
+        parseInt(bgMatch[1].slice(4, 6), 16),
+      ]
+    : null;
+
+  return page.evaluate(
+    async ({ url, w, h, bg }) => {
+      const img = new Image();
+      img.src = url;
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = () => reject(new Error('Failed to load SVG into <img>'));
+      });
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const bgR = bg ? bg[0] : data[0];
+      const bgG = bg ? bg[1] : data[1];
+      const bgB = bg ? bg[2] : data[2];
+      const tol = 18;
+      let bgCount = 0;
+      const quadInk = [0, 0, 0, 0];
+      const quadTot = [0, 0, 0, 0];
+      const halfW = w / 2;
+      const halfH = h / 2;
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const isBg =
+            Math.abs(data[i] - bgR) <= tol &&
+            Math.abs(data[i + 1] - bgG) <= tol &&
+            Math.abs(data[i + 2] - bgB) <= tol;
+          const q = (y >= halfH ? 2 : 0) + (x >= halfW ? 1 : 0);
+          quadTot[q]++;
+          if (isBg) bgCount++;
+          else quadInk[q]++;
+        }
+      }
+      return {
+        imgStandaloneOk: img.complete && img.naturalWidth > 0,
+        negativeSpaceRatio: Number((bgCount / (w * h)).toFixed(3)),
+        quadrantInkDensity: quadInk.map((c, idx) => Number((c / quadTot[idx]).toFixed(3))),
+      };
+    },
+    { url: dataUrl, w: sampleW, h: sampleH, bg: targetBg },
+  );
+}
+
+async function verifyParentThemeReactivity(page, svgSource) {
+  const overrideTokens = PALETTES['deep-teal'].tokens;
+  const cssVars = Object.entries(overrideTokens)
+    .filter(([k]) => !k.endsWith('-shade'))
+    .map(([k, v]) => `${k}: ${v};`)
+    .join(' ');
+
+  await page.setContent(
+    `<!doctype html><html><body style="margin:0"><div class="host" style="${cssVars}">${svgSource}</div></body></html>`,
+    { waitUntil: 'load' },
+  );
+
+  return page.evaluate(() => {
+    const svg = document.querySelector('svg');
+    const bgRect = svg?.querySelector('[fill*="--art-bg"]');
+    const shadeEl = svg?.querySelector('g[class$="-root"] [fill*="-shade"]');
+    return {
+      bgFill: bgRect ? getComputedStyle(bgRect).fill : null,
+      shadeFill: shadeEl ? getComputedStyle(shadeEl).fill : null,
+      bgMatchesDeepTeal: bgRect ? getComputedStyle(bgRect).fill === 'rgb(58, 130, 119)' : false,
+    };
+  });
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.files.length === 0) {
-    console.error('Usage: node scripts/render-qa.mjs [--out <dir>] [--photo <ref.jpg>] [--palettes p1,p2,p3,p4] <file.svg...>');
+    console.error('Usage: node scripts/render-qa.mjs [--out <dir>] [--photo <ref.jpg>] [--single] [--palettes p1,p2,p3,p4] <file.svg...>');
     process.exit(2);
   }
 
@@ -165,70 +262,85 @@ async function main() {
     const abs = path.resolve(file);
     const svg = fs.readFileSync(abs, 'utf8');
     const name = path.basename(file, '.svg');
-    return { name, file: abs, svg, lint: lintSvg(svg, path.basename(file)) };
+    return { name, file: abs, svg, vb: parseViewBox(svg), lint: lintSvg(svg, path.basename(file)) };
   });
 
   const chromium = loadPlaywright();
   const browser = await chromium.launch();
   const printChecks = [];
+  const metrics = [];
+  const themeChecks = [];
 
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 920 }, deviceScaleFactor: 1 });
 
-    // 1. 2x2 palette comparison (or 1:1 single comparison when --single is set)
+    // 1. Isolated iframe comparison sheets (dynamic aspect ratio from viewBox)
     for (const entry of entries) {
+      const panelW = opts.single && !photoDataUrl ? Math.min(1280, Math.round(entry.vb.width)) : 782;
+      const panelH = Math.max(160, Math.round(panelW / entry.vb.ratio));
       if (opts.single) {
-        const vw = photoDataUrl ? 1600 : 1304;
-        const vh = photoDataUrl ? 464 : 744;
+        const vw = photoDataUrl ? panelW * 2 + 36 : panelW + 24;
+        const vh = panelH + 24;
         await page.setViewportSize({ width: vw, height: vh });
-        await page.setContent(buildSingleCompareHtml(entry.svg, photoDataUrl), { waitUntil: 'load' });
-        await page.screenshot({
-          path: path.join(outDir, `${entry.name}-sheet.png`),
-          clip: { x: 0, y: 0, width: vw, height: vh },
-        });
+        await page.setContent(buildSingleCompareHtml(entry.svg, panelW, panelH, photoDataUrl), { waitUntil: 'load' });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh } });
       } else {
-        await page.setViewportSize({ width: 1600, height: 920 });
-        await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, photoDataUrl), { waitUntil: 'load' });
-        await page.screenshot({
-          path: path.join(outDir, `${entry.name}-sheet.png`),
-          clip: { x: 0, y: 0, width: 1600, height: 916 },
-        });
+        const vw = panelW * 2 + 36;
+        const vh = panelH * 2 + 36;
+        await page.setViewportSize({ width: vw, height: vh });
+        await page.setContent(buildFourPanelHtml(entry.svg, opts.palettes, panelW, panelH, photoDataUrl), { waitUntil: 'load' });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-sheet.png`), clip: { x: 0, y: 0, width: vw, height: vh } });
       }
     }
 
-    // 2. 320px thumbnail check
-    await page.setViewportSize({ width: 700, height: Math.max(240, entries.length * 196 + 40) });
+    // 2. 320px thumbnail grid (dynamic height per SVG, iframe-isolated)
+    await page.setViewportSize({ width: 700, height: 600 });
     await page.setContent(buildThumbGridHtml(entries), { waitUntil: 'load' });
-    await page.screenshot({
-      path: path.join(outDir, 'thumbnails-check.png'),
-      fullPage: true,
-    });
+    await page.screenshot({ path: path.join(outDir, 'thumbnails-check.png'), fullPage: true });
 
-    // 3. @media print check on first SVG
+    // 3. Quantitative metrics + standalone <img> check + parent CSS variable reactivity check
     await page.setViewportSize({ width: 1280, height: 720 });
+    for (const entry of entries) {
+      const m = await computeCanvasMetrics(page, entry.svg, entry.vb);
+      metrics.push({ name: entry.name, ...m });
+      const tc = await verifyParentThemeReactivity(page, entry.svg);
+      themeChecks.push({ name: entry.name, ...tc });
+    }
+
+    // 4. @media print check across ALL input files
     await page.emulateMedia({ media: 'print' });
-    const first = entries[0];
-    await page.setContent(
-      `<!doctype html><html><body style="margin:0">${applyPalette(first.svg, 'deep-teal', { bake: false })}</body></html>`,
-      { waitUntil: 'load' },
-    );
-    const grainDisplay = await page.evaluate(() => {
-      const el = document.querySelector('.art-grain');
-      return el ? getComputedStyle(el).display : 'none';
-    });
-    printChecks.push({ name: first.name, grainDisplay });
-    await page.screenshot({
-      path: path.join(outDir, `${first.name}-print.png`),
-      clip: { x: 0, y: 0, width: 1280, height: 720 },
-    });
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      const pw = Math.round(entry.vb.width);
+      const ph = Math.round(entry.vb.height);
+      await page.setViewportSize({ width: pw, height: ph });
+      await page.setContent(
+        `<!doctype html><html><body style="margin:0">${applyPalette(entry.svg, 'deep-teal', { bake: false })}</body></html>`,
+        { waitUntil: 'load' },
+      );
+      const grainDisplay = await page.evaluate(() => {
+        const el = document.querySelector('.art-grain');
+        return el ? getComputedStyle(el).display : 'none';
+      });
+      printChecks.push({ name: entry.name, grainDisplay });
+      if (i === 0) {
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph } });
+      }
+    }
   } finally {
     await browser.close();
   }
 
   const report = {
     lint: entries.map((e) => e.lint),
+    metrics,
+    themeChecks,
     printChecks,
-    allPassed: entries.every((e) => e.lint.pass) && printChecks.every((p) => p.grainDisplay === 'none'),
+    allPassed:
+      entries.every((e) => e.lint.pass) &&
+      metrics.every((m) => m.imgStandaloneOk) &&
+      themeChecks.every((t) => t.bgMatchesDeepTeal) &&
+      printChecks.every((p) => p.grainDisplay === 'none'),
   };
   fs.writeFileSync(path.join(outDir, 'qa-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));

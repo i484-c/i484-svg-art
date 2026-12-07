@@ -75,29 +75,63 @@ export const PALETTES = {
 
 export const PALETTE_KEYS = Object.keys(PALETTES);
 
+function srgbToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+function linearToSrgb(c) {
+  const clamped = Math.max(0, Math.min(1, c));
+  return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
+}
+
 /**
- * Darken a 6-digit hex color by a ratio (0..1) in sRGB space for shade fallbacks.
+ * Darken a 6-digit hex color in OKLCH space to match CSS `color-mix(in oklch, hex, black ratio)`.
+ * Zero external dependencies.
  */
 export function darkenHex(hex, ratio = 0.16) {
   const clean = hex.trim().replace(/^#/, '');
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
     throw new Error(`Invalid 6-digit hex color: ${hex}`);
   }
-  const factor = Math.max(0, Math.min(1, 1 - ratio));
-  const r = Math.round(parseInt(clean.slice(0, 2), 16) * factor);
-  const g = Math.round(parseInt(clean.slice(2, 4), 16) * factor);
-  const b = Math.round(parseInt(clean.slice(4, 6), 16) * factor);
+  const r = srgbToLinear(parseInt(clean.slice(0, 2), 16) / 255);
+  const g = srgbToLinear(parseInt(clean.slice(2, 4), 16) / 255);
+  const b = srgbToLinear(parseInt(clean.slice(4, 6), 16) / 255);
+
+  // Linear sRGB -> OKLab
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+
+  // Mix toward black (L=0, C=0) in OKLCH: scales L and Chroma (thus a, bLab) by (1 - ratio)
+  const k = Math.max(0, Math.min(1, 1 - ratio));
+  const L2 = L * k;
+  const a2 = a * k;
+  const b2 = bLab * k;
+
+  // OKLab -> Linear sRGB
+  const l_ = (L2 + 0.3963377774 * a2 + 0.2158037573 * b2) ** 3;
+  const m_ = (L2 - 0.1055613458 * a2 - 0.0638541728 * b2) ** 3;
+  const s_ = (L2 - 0.0894841775 * a2 - 1.291485548 * b2) ** 3;
+
+  const rOut = Math.round(linearToSrgb(+4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_) * 255);
+  const gOut = Math.round(linearToSrgb(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_) * 255);
+  const bOut = Math.round(linearToSrgb(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_) * 255);
+
   return (
     '#' +
-    [r, g, b]
-      .map((n) => n.toString(16).padStart(2, '0'))
+    [rOut, gOut, bOut]
+      .map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0'))
       .join('')
       .toUpperCase()
   );
 }
 
 /**
- * Expand base tokens (--art-bg, --art-light, --art-1..5) with automatic -shade tokens when omitted.
+ * Expand base tokens (--art-bg, --art-light, --art-1..5) with automatic OKLCH -shade tokens when omitted.
  */
 export function resolveTokens(baseOrPalette) {
   if (typeof baseOrPalette === 'string') {
@@ -129,6 +163,7 @@ export function resolveTokens(baseOrPalette) {
  * Apply a palette or token map to an SVG string.
  * - bake: false -> updates fallback HEX inside var(--art-*, #HEX) while keeping CSS variables live
  * - bake: true  -> replaces var(--art-*, #HEX) with flat HEX and removes @supports color-mix block
+ * - stripGrain: true -> removes grain rect, filter, .art-grain CSS, @media print grain rule, and empty <style>
  */
 export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGrain = false } = {}) {
   const tokens = resolveTokens(paletteOrTokens);
@@ -146,30 +181,69 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
   if (stripGrain) {
     out = out
       .replace(/\s*<rect[^>]*class="[^"]*art-grain[^"]*"[^>]*\/>\s*/g, '\n')
-      .replace(/\s*<filter[^>]*id="[^"]*grain[^"]*"[\s\S]*?<\/filter>\s*/g, '\n');
+      .replace(/\s*<filter[^>]*id="[^"]*grain[^"]*"[\s\S]*?<\/filter>\s*/g, '\n')
+      .replace(/\s*@media\s+print\s*\{\s*\.art-grain\s*\{[^}]*\}\s*\}/g, '')
+      .replace(/\s*\.art-grain\s*\{[^}]*\}/g, '');
   }
+
+  // Remove empty <style> blocks left after bake + stripGrain
+  out = out.replace(/\s*<style>\s*<\/style>\s*/g, '\n');
 
   return out;
 }
 
 /**
- * Rewrite all SVG id attributes and internal url(#id) / href="#id" references with a unique prefix.
+ * Safely rewrite all SVG id attributes, internal url(#id) / href="#id" references,
+ * and .{old}-root scope classes using a 2-pass placeholder strategy with collision detection.
  */
 export function namespaceSvgIds(svgSource, prefix) {
   const cleanPrefix = prefix.replace(/[^a-zA-Z0-9_-]/g, '');
   if (!cleanPrefix) throw new Error('Namespace prefix must contain alphanumeric characters');
 
+  const rootMatch = svgSource.match(/\bclass="([a-zA-Z0-9_-]+)-root"/);
+  const oldPrefix = rootMatch ? rootMatch[1] : null;
+
   const ids = [...new Set([...svgSource.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]))];
-  let out = svgSource;
+  const mapping = new Map();
+  const targets = new Set();
+
   for (const id of ids) {
-    const stripped = id.replace(/^[a-zA-Z0-9]+-/, '');
+    const stripped = oldPrefix && id.startsWith(`${oldPrefix}-`) ? id.slice(oldPrefix.length + 1) : id;
     const nextId = `${cleanPrefix}-${stripped}`;
-    if (nextId === id) continue;
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    out = out
-      .replace(new RegExp(`\\bid="${escaped}"`, 'g'), `id="${nextId}"`)
-      .replace(new RegExp(`url\\(#${escaped}\\)`, 'g'), `url(#${nextId})`)
-      .replace(new RegExp(`href="#${escaped}"`, 'g'), `href="#${nextId}"`);
+    if (targets.has(nextId)) {
+      throw new Error(`Namespace collision: multiple IDs map to "${nextId}"`);
+    }
+    targets.add(nextId);
+    mapping.set(id, nextId);
   }
+
+  let out = svgSource;
+  // Pass 1: replace with unique placeholders to prevent chained overwrites
+  const placeholders = new Map();
+  let idx = 0;
+  for (const [oldId, nextId] of mapping.entries()) {
+    if (oldId === nextId) continue;
+    const token = `__NS_PLACEHOLDER_${idx++}__`;
+    placeholders.set(token, nextId);
+    const escaped = oldId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out
+      .replace(new RegExp(`\\bid="${escaped}"`, 'g'), `id="${token}"`)
+      .replace(new RegExp(`url\\(#${escaped}\\)`, 'g'), `url(#${token})`)
+      .replace(new RegExp(`href="#${escaped}"`, 'g'), `href="#${token}"`);
+  }
+
+  // Pass 2: replace placeholders with final IDs
+  for (const [token, nextId] of placeholders.entries()) {
+    out = out.replaceAll(token, nextId);
+  }
+
+  // Also rewrite .{oldPrefix}-root class in both markup and <style>
+  if (oldPrefix && oldPrefix !== cleanPrefix) {
+    const escapedOld = oldPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    out = out
+      .replace(new RegExp(`\\bclass="${escapedOld}-root"`, 'g'), `class="${cleanPrefix}-root"`)
+      .replace(new RegExp(`\\.${escapedOld}-root\\b`, 'g'), `.${cleanPrefix}-root`);
+  }
+
   return out;
 }

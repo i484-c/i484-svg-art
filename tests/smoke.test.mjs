@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTE_KEYS, applyPalette, darkenHex, namespaceSvgIds, resolveTokens } from '../scripts/lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, namespaceSvgIds, resolveTokens } from '../scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../scripts/lib/presets.mjs';
 import { lintSvg } from '../scripts/lib/lint-core.mjs';
 
@@ -44,22 +44,36 @@ test('applyPalette updates fallbacks, bakes flat HEX, and strips grain cleanly',
   assert.match(themed, /var\(--art-bg,\s*#3A8277\)/);
   assert.equal(lintSvg(themed, 'themed.svg').pass, true);
 
-  // Baked mode removes CSS variables and @supports color-mix block
+  // Baked mode removes CSS variables, @supports color-mix, grain CSS, and empty <style>
   const baked = applyPalette(sample, 'deep-teal', { bake: true, stripGrain: true });
   assert.doesNotMatch(baked, /var\(--art-/);
   assert.doesNotMatch(baked, /color-mix/);
   assert.doesNotMatch(baked, /feTurbulence/);
+  assert.doesNotMatch(baked, /\.art-grain/);
+  assert.doesNotMatch(baked, /<style>/);
   assert.match(baked, /#3A8277/);
   assert.equal(lintSvg(baked, 'baked.svg').pass, true);
 });
 
-test('namespaceSvgIds rewrites all id, url(#id), and href="#id" consistently', () => {
+test('namespaceSvgIds rewrites IDs and .{ns}-root safely without colliding unprefixed hyphenated IDs', () => {
   const sample = fs.readFileSync(path.join(GALLERY_DIR, '01-skyline-bridge.svg'), 'utf8');
   const namespaced = namespaceSvgIds(sample, 'hero2');
   assert.match(namespaced, /id="hero2-water-clip"/);
   assert.match(namespaced, /url\(#hero2-water-clip\)/);
   assert.match(namespaced, /href="#hero2-city"/);
+  assert.match(namespaced, /class="hero2-root"/);
+  assert.match(namespaced, /\.hero2-root\b/);
+  assert.doesNotMatch(namespaced, /\.sky-root\b/);
   assert.equal(lintSvg(namespaced, 'ns.svg').pass, true);
+
+  // Unprefixed hyphenated IDs must not collide into the same target
+  const unprefixed = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+    <defs><clipPath id="water-clip"/><clipPath id="arch-clip"/></defs>
+    <g clip-path="url(#water-clip)"><rect clip-path="url(#arch-clip)"/></g>
+  </svg>`;
+  const renamed = namespaceSvgIds(unprefixed, 'p1');
+  assert.match(renamed, /id="p1-water-clip"/);
+  assert.match(renamed, /id="p1-arch-clip"/);
 });
 
 test('resolveTokens auto-derives shade colors from custom base tokens', () => {
@@ -72,20 +86,44 @@ test('resolveTokens auto-derives shade colors from custom base tokens', () => {
   assert.equal(PALETTE_KEYS.length, 4);
 });
 
-test('lintSvg catches missing viewBox, disallowed stroke, bare CSS vars, and print-unsafe grain', () => {
+test('lintSvg catches v2 hard errors (raw HEX, inverted use mask, generic root class, thick stroke, zero shade)', () => {
   const broken = `<svg xmlns="http://www.w3.org/2000/svg">
-    <defs><filter id="grain"><feTurbulence baseFrequency="0.8"/></filter></defs>
-    <rect fill="var(--art-1)" stroke="#000000" filter="url(#missing)"/>
-    <text>bad</text>
+    <defs><filter id="grain"><feTurbulence baseFrequency="0.8"/></filter><mask id="m1"/></defs>
+    <g class="art-root">
+      <rect fill="var(--art-1)" stroke="#000000" stroke-width="5" filter="url(#missing)"/>
+      <rect fill="#FF0000"/>
+      <use href="#missing2" mask="url(#m1)" transform="translate(0, 100) scale(1, -0.5)"/>
+      <text>bad</text>
+    </g>
   </svg>`;
   const res = lintSvg(broken, 'broken.svg');
   assert.equal(res.pass, false);
   assert.ok(res.issues.some((i) => i.includes('viewBox')));
   assert.ok(res.issues.some((i) => i.includes('<text>')));
-  assert.ok(res.issues.some((i) => i.includes('Disallowed stroke')));
+  assert.ok(res.issues.some((i) => i.includes('Disallowed stroke color')));
+  assert.ok(res.issues.some((i) => i.includes('stroke-width')));
   assert.ok(res.issues.some((i) => i.includes('missing a fallback')));
+  assert.ok(res.issues.some((i) => i.includes('zero -shade')));
+  assert.ok(res.issues.some((i) => i.includes('Raw HEX fill="#FF0000"')));
+  assert.ok(res.issues.some((i) => i.includes('Generic root class "art-root"')));
+  assert.ok(res.issues.some((i) => i.includes('Direct mask="url(#...)" on inverted <use')));
   assert.ok(res.issues.some((i) => i.includes('Undefined url(#missing)')));
   assert.ok(res.issues.some((i) => i.includes('@media print')));
+});
+
+test('SSOT sync: palettes.md and token-contract.md match palettes.mjs and presets.mjs', () => {
+  const palettesMd = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/references/palettes.md'), 'utf8');
+  for (const [key, entry] of Object.entries(PALETTES)) {
+    assert.ok(palettesMd.includes(`\`${key}\``), `palettes.md missing palette key "${key}"`);
+    for (const [tok, hex] of Object.entries(entry.tokens)) {
+      assert.ok(palettesMd.includes(hex), `palettes.md missing ${key} ${tok} value ${hex}`);
+    }
+  }
+
+  const tokenMd = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/references/token-contract.md'), 'utf8');
+  for (const preset of Object.values(PRESETS)) {
+    assert.ok(tokenMd.includes(preset.viewBox), `token-contract.md missing preset viewBox "${preset.viewBox}"`);
+  }
 });
 
 test('presets return expected dimensions', () => {

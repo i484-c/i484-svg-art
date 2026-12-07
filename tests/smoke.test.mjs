@@ -4,11 +4,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, I484_UI_PIGMENTS, applyPalette, darkenHex, extractShadeRatios, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
-import { projectCornerOverhang, towardVP } from '../skills/i484-svg-art/scripts/lib/perspective.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'gallery');
@@ -263,36 +262,4 @@ test('crop-svg.mjs rewrites viewBox cleanly for cover, extend, source, and rect 
   assert.equal(manual.viewBox, '100 200 600 600');
   assert.equal(manual.width, 800);
   assert.equal(manual.height, 800);
-});
-
-test('perspective.mjs, I484_UI_PIGMENTS, and XML comment "--" lint work as expected', () => {
-  assert.equal(Object.keys(I484_UI_PIGMENTS).length, 12);
-
-  // Upward ground-level VP below frame keeps lower tier converging downward
-  const vpL = { x: -720, y: 1480 };
-  const vpR = { x: 1960, y: 1480 };
-  const p = towardVP({ x: 360, y: 980 }, vpR, 400);
-  assert.ok(p.y > 980, 'Point above horizon should slope downward toward right vanishing point');
-
-  const tier = projectCornerOverhang({
-    cornerX: 360,
-    apexY: 344,
-    eaveCornerY: 404,
-    leftEaveDx: -200,
-    rightEaveDx: 340,
-    wallInsetL: -90,
-    wallInsetR: 190,
-    wallH: 88,
-    vpL,
-    vpR,
-  });
-  assert.equal(tier.soffitLeft.length, 4);
-  assert.equal(tier.soffitRight.length, 4);
-  assert.equal(tier.castShadowRight.length, 4);
-
-  // XML comment containing "--" must fail lint
-  const badCommentSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="bad"><!-- bad --art-1 comment --><g class="x-root"><rect fill="var(--art-1, #E99DB4)"/><rect fill="var(--art-1-shade, var(--_art-1-shade, #BC7E90))"/></g></svg>`;
-  const res = lintSvg(badCommentSvg, 'bad-comment.svg');
-  assert.equal(res.pass, false);
-  assert.ok(res.issues.some((i) => i.includes('Invalid XML comment')));
 });

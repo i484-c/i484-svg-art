@@ -12,8 +12,6 @@ function parseArgs(argv) {
     viewbox: null,
     fit: null,
     colors: 6,
-    vpLeft: null,
-    vpRight: null,
     split: false,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -24,20 +22,9 @@ function parseArgs(argv) {
     else if (a === '--viewbox') opts.viewbox = argv[++i];
     else if (a === '--fit') opts.fit = argv[++i];
     else if (a === '--colors' || a === '-k') opts.colors = Number(argv[++i]);
-    else if (a === '--vp-left') opts.vpLeft = argv[++i];
-    else if (a === '--vp-right') opts.vpRight = argv[++i];
     else if (a === '--split') opts.split = true;
   }
   return opts;
-}
-
-function parsePointArg(str) {
-  if (!str) return null;
-  const parts = str.split(',').map((n) => Number(n.trim()));
-  if (parts.length !== 2 || parts.some((n) => !Number.isFinite(n))) {
-    throw new Error(`Invalid vanishing point "${str}". Expected x,y (e.g. -720,1480).`);
-  }
-  return { x: parts[0], y: parts[1] };
 }
 
 function parseViewBoxArg(str) {
@@ -90,10 +77,8 @@ async function main() {
     const page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, deviceScaleFactor: 1 });
     await page.setContent('<!doctype html><html><body style="margin:0;background:#181816"></body></html>', { waitUntil: 'load' });
 
-    const vpLeft = parsePointArg(opts.vpLeft);
-    const vpRight = parsePointArg(opts.vpRight);
     const result = await page.evaluate(
-      async ({ dataUrl, explicitTarget: targetArg, fitMode, kColors, vpL, vpR }) => {
+      async ({ dataUrl, explicitTarget: targetArg, fitMode, kColors }) => {
         const img = new Image();
         img.src = dataUrl;
         await new Promise((resolve, reject) => {
@@ -473,26 +458,6 @@ async function main() {
         gCtx.stroke();
         gCtx.restore();
 
-        // Optional 2-point perspective guide rays (--vp-left / --vp-right)
-        const drawVpRays = (vp, color) => {
-          if (!vp) return;
-          gCtx.save();
-          gCtx.strokeStyle = color;
-          gCtx.lineWidth = 1.25;
-          gCtx.setLineDash([5, 5]);
-          for (let i = 1; i <= 7; i++) {
-            const targetY = (vbH * i) / 8;
-            const targetX = vp.x < vbW / 2 ? vbW : 0;
-            gCtx.beginPath();
-            gCtx.moveTo(vp.x * sx, vp.y * sy);
-            gCtx.lineTo(targetX * sx, targetY * sy);
-            gCtx.stroke();
-          }
-          gCtx.restore();
-        };
-        drawVpRays(vpL, 'rgba(255, 130, 180, 0.72)');
-        drawVpRays(vpR, 'rgba(110, 220, 255, 0.72)');
-
         // Axis labels on all 4 edges
         gCtx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, monospace';
         const drawLabel = (text, lx, ly) => {
@@ -692,7 +657,7 @@ async function main() {
           edgePng: edgeCanvas.toDataURL('image/png'),
         };
       },
-      { dataUrl: photoDataUrl, explicitTarget, fitMode: fit, kColors: opts.colors, vpL: vpLeft, vpR: vpRight },
+      { dataUrl: photoDataUrl, explicitTarget, fitMode: fit, kColors: opts.colors },
     );
 
     const writeDataUrl = (dest, dataUrl) => {

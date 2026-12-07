@@ -48,12 +48,6 @@ function isAllowedStrokeValue(value) {
 export function lintSvg(svgSource, name = 'input.svg', { allowCustomViewBox = false } = {}) {
   const issues = [];
   const warnings = [];
-  // 0. XML comment well-formedness check ("--" is illegal inside <!-- ... --> and breaks <img> SVG loading)
-  for (const cm of svgSource.matchAll(/<!--([\s\S]*?)-->/g)) {
-    if (cm[1].includes('--')) {
-      issues.push('Invalid XML comment containing "--" (breaks standalone <img> SVG parsing)');
-    }
-  }
   const code = svgSource.replace(/<!--[\s\S]*?-->/g, '');
   const isTokenizedMaster = /var\(\s*--art-/.test(code);
 

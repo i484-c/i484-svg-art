@@ -85,5 +85,5 @@
 
 ## 4. ID 名前空間と印刷安全性
 
-- **ID 衝突防止**：同一 HTML ページに複数のインライン SVG を貼ると `<clipPath id="water">` 等が衝突する。必ず作品固有の短いプレフィックス（例：`sky-water-clip`, `ggb-grain`）を付ける。`scripts/bake-svg.mjs --ns <prefix>` でも自動リネーム可能。
+- **ID 衝突防止**：同一 HTML ページに複数のインライン SVG を貼ると `<clipPath id="water">` 等が衝突する。必ず作品固有の短いプレフィックス（例：`sky-water-clip`, `ggb-grain`）を付ける。`<skill-dir>/scripts/bake-svg.mjs --ns <prefix>` でも自動リネーム可能。
 - **紙グレインの印刷保護**：`<feTurbulence>` は Chromium の PDF 書き出しや印刷でラスタライズ崩れ・サイズ肥大を起こしやすいため、必ず `.art-grain`＋`@media print { .art-grain { display: none; } }` を付与する。印刷専用に書き出す場合は `bake-svg.mjs --strip-grain` で要素ごと除去できる。

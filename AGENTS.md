@@ -10,8 +10,7 @@
 
 ## ディレクトリ構成
 
-- `skills/i484-svg-art/`: Agent Skill 本体（[SKILL.md](skills/i484-svg-art/SKILL.md) および `references/`）
-- `scripts/`: Node.js（ESM `.mjs`）製の構造リント・パレット Bake・Playwright QA CLI 群
+- `skills/i484-svg-art/`: 配布対象の Agent Skill 本体（[SKILL.md](skills/i484-svg-art/SKILL.md)・`references/`・ポータブル CLI 群 `scripts/`）
 - `gallery/`: 検証済みマスター SVG 作例（6 点）
 - `tests/`: `node:test` による自動テスト（`smoke.test.mjs`）
 

@@ -1,32 +1,9 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { PALETTES, PALETTE_KEYS, applyPalette } from './lib/palettes.mjs';
 import { lintSvg } from './lib/lint-core.mjs';
-
-const require = createRequire(import.meta.url);
-
-function loadPlaywright() {
-  const candidates = [
-    process.env.PLAYWRIGHT_MODULE,
-    'playwright-chromium',
-    'playwright',
-    'playwright-core',
-  ].filter(Boolean);
-
-  for (const mod of candidates) {
-    try {
-      const pw = require(mod);
-      if (pw?.chromium) return pw.chromium;
-    } catch {
-      // try next candidate
-    }
-  }
-  throw new Error(
-    'Playwright is not installed. Run "npm install" inside i484-svg-art or set PLAYWRIGHT_MODULE to a playwright-chromium / playwright module path.',
-  );
-}
+import { loadPlaywright } from './lib/playwright-loader.mjs';
 
 function parseArgs(argv) {
   const opts = {

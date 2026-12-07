@@ -31,10 +31,10 @@ npm run qa:gallery
 
 ```bash
 # インライン用にフォールバック HEX と ID プレフィックスを更新
-node scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.svg --palette deep-teal --ns hero
+node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.svg --palette deep-teal --ns hero
 
 # 外部配布・印刷用に完全 HEX 焼き込み＆グレイン除去
-node scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.print.svg --palette warm-ivory --bake --strip-grain
+node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.print.svg --palette warm-ivory --bake --strip-grain
 ```
 
 ## ギャラリー作例（`gallery/`）

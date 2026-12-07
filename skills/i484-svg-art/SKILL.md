@@ -58,18 +58,20 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
 - 紙グレイン（`<feTurbulence>`）は `.art-grain` クラスでオプトイン層にし、`@media print { .art-grain { display: none; } }` を必ず含める。
 
 ### Step 4: 構造リント＋Playwright 視覚 QA ループ（必須）
-生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します：
+生成した SVG は必ず構造リントと実ブラウザ PNG レンダリングで目視検品します。以下のコマンドは、このスキル（`SKILL.md`）があるディレクトリを `<skill-dir>` として、呼び出し側プロジェクトのルートからそのまま実行できます：
 
 ```bash
 # 1. 構造リント（viewBox, フォールバックHEX, ID整合, 禁止stroke, 印刷安全）
-node scripts/lint-svg.mjs path/to/art.svg
+node <skill-dir>/scripts/lint-svg.mjs path/to/art.svg
 
 # 2. Playwright で 4 パレット比較シート・320px サムネ・@media print をレンダリング
-node scripts/render-qa.mjs --out .qa-output path/to/art.svg
+node <skill-dir>/scripts/render-qa.mjs --out .qa-output path/to/art.svg
 
 # 参照写真がある場合は元写真＋1 パレットの 1:1 高速比較（--single）または 3 パレット比較
-node scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single path/to/art.svg
+node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single path/to/art.svg
 ```
+
+> `render-qa.mjs` は、環境変数 `PLAYWRIGHT_MODULE` → スキル自身 → 呼び出し元カレントディレクトリ（`process.cwd()`）→ `npm root -g` の順で Playwright を自動探索します。見つからない場合は `npm install -D playwright-chromium && npx playwright install chromium` を実行してください。
 
 生成された `*-sheet.png` と `thumbnails-check.png` を必ず目視確認し、以下の **5 軸 QA ゲート** で厳格に判定します（**1 つでも FAIL があれば不合格**として修正→再レンダリング）：
 
@@ -84,7 +86,7 @@ node scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single pat
 - **特定パレットの焼き込み / デザインツール・印刷配布 / ID 衝突回避**：
 
 ```bash
-node scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
+node <skill-dir>/scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
 ```
 
 ---

@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, namespaceSvgIds, resolveTokens } from '../scripts/lib/palettes.mjs';
-import { PRESETS, getPreset } from '../scripts/lib/presets.mjs';
-import { lintSvg } from '../scripts/lib/lint-core.mjs';
+import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, namespaceSvgIds, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
+import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'gallery');
@@ -136,7 +136,46 @@ test('presets return expected dimensions', () => {
 
 test('CLI lint-svg.mjs passes on all gallery SVGs', () => {
   const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).map((f) => path.join(GALLERY_DIR, f));
-  const out = execFileSync(process.execPath, [path.join(ROOT, 'scripts/lint-svg.mjs'), ...files], { encoding: 'utf8' });
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'skills/i484-svg-art/scripts/lint-svg.mjs'), ...files], { encoding: 'utf8' });
   assert.match(out, /\[PASS\] 01-skyline-bridge\.svg/);
   assert.match(out, /\[PASS\] 06-golden-gate\.svg/);
+});
+
+test('portable skill folder executes lint-svg and bake-svg outside repository', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-svg-art-portable-');
+  try {
+    const copiedSkill = path.join(tmpDir, 'i484-svg-art');
+    fs.cpSync(path.join(ROOT, 'skills/i484-svg-art'), copiedSkill, { recursive: true });
+    const sampleSvg = path.join(GALLERY_DIR, '03-abstract-arch.svg');
+    const bakedOut = path.join(tmpDir, 'out.svg');
+
+    const lintOut = execFileSync(
+      process.execPath,
+      [path.join(copiedSkill, 'scripts/lint-svg.mjs'), sampleSvg],
+      { cwd: tmpDir, encoding: 'utf8' },
+    );
+    assert.match(lintOut, /\[PASS\] 03-abstract-arch\.svg/);
+
+    execFileSync(
+      process.execPath,
+      [
+        path.join(copiedSkill, 'scripts/bake-svg.mjs'),
+        '--in', sampleSvg,
+        '--out', bakedOut,
+        '--palette', 'deep-teal',
+        '--bake',
+        '--ns', 'ext',
+        '--strip-grain',
+      ],
+      { cwd: tmpDir, encoding: 'utf8' },
+    );
+    const bakedLint = execFileSync(
+      process.execPath,
+      [path.join(copiedSkill, 'scripts/lint-svg.mjs'), bakedOut],
+      { cwd: tmpDir, encoding: 'utf8' },
+    );
+    assert.match(bakedLint, /\[PASS\] out\.svg/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

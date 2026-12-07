@@ -1,0 +1,14 @@
+/* Design System -> i484-svg-art Token Bridge (Zero Dependencies) */
+.i484-art-bridge,
+i484-art {
+  --art-bg: var(--color-surface, #F8F8F6);
+  --art-seed: var(--color-primary, #1D4ED8);
+}
+
+[data-theme="dark"] .i484-art-bridge,
+[data-theme="dark"] i484-art,
+html.dark .i484-art-bridge,
+html.dark i484-art {
+  --art-bg: var(--color-surface-dark, #141413);
+  --art-seed: var(--color-primary-dark, #3B82F6);
+}

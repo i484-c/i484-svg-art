@@ -5,6 +5,7 @@ import { PALETTES, STANDARD_PALETTE_KEYS, applyPalette, extractShadeRatios, hexT
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 import { analyzeCraftAndAdjacency, analyzePhotoMatch } from './lib/qa-vision.mjs';
+import { buildPlaygroundHtml } from './lib/playground-template.mjs';
 import { escapeHtmlAttr, extractTargetBgRgb, parseViewBox, photoToDataUrl, wrapSvgIframe, writeDataUrlPng } from './lib/svg-utils.mjs';
 
 function parseArgs(argv) {
@@ -15,6 +16,8 @@ function parseArgs(argv) {
     strictVision: false,
     single: false,
     context: false,
+    playground: false,
+    showcase: false,
     allowCustomViewBox: false,
     palettes: STANDARD_PALETTE_KEYS,
     thumbPalettes: STANDARD_PALETTE_KEYS,
@@ -37,6 +40,8 @@ function parseArgs(argv) {
     else if (a === '--no-strict-vision') opts.strictVision = false;
     else if (a === '--single') opts.single = true;
     else if (a === '--context') opts.context = true;
+    else if (a === '--playground') opts.playground = true;
+    else if (a === '--showcase') opts.showcase = true;
     else if (a === '--custom') opts.allowCustomViewBox = true;
     else if (a === '--palettes') opts.palettes = nextVal().split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--thumb-palettes') {
@@ -397,6 +402,24 @@ async function main() {
       lint: lintSvg(svg, path.basename(file), { allowCustomViewBox: opts.allowCustomViewBox }),
     };
   });
+
+  if (opts.playground || opts.showcase) {
+    const generated = [];
+    if (opts.playground) {
+      for (const entry of entries) {
+        const dest = path.join(outDir, `${entry.name}-playground.html`);
+        fs.writeFileSync(dest, buildPlaygroundHtml([entry], { title: `${entry.name} — i484-svg-art Playground`, isShowcase: false }), 'utf8');
+        generated.push(dest);
+      }
+    }
+    if (opts.showcase) {
+      const dest = path.join(outDir, 'index.html');
+      fs.writeFileSync(dest, buildPlaygroundHtml(entries, { title: 'i484-svg-art Interactive Showcase', isShowcase: true }), 'utf8');
+      generated.push(dest);
+    }
+    console.log(JSON.stringify({ mode: opts.showcase ? 'showcase' : 'playground', generated }, null, 2));
+    return;
+  }
 
   const chromium = loadPlaywright();
   const browser = await chromium.launch();

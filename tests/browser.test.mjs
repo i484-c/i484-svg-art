@@ -378,3 +378,87 @@ test('M1: art-seed-theme.css, art-moods.css, and art-motion.css apply in Chromiu
     await browser.close();
   }
 });
+
+test('M2: <i484-art> Light DOM, sanitization, multi-instance ID isolation, resize viewBox, Playground/Showcase HTML, and build-bundle.mjs', async () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-m2-');
+  const chromium = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    // 1. Test <i484-art> Light DOM Web Component in Chromium
+    const elemCode = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/assets/i484-art-element.mjs'), 'utf8')
+      .replace(/\bexport\s+class\b/, 'class');
+    const page = await browser.newPage({ viewport: { width: 1000, height: 800 } });
+    const consoleErrors = [];
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
+    const maliciousSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720"><defs><clipPath id="clip1"><rect width="1280" height="720"/></clipPath></defs><script>window.__xss = true;</script><g clip-path="url(#clip1)" onclick="window.__xss=true"><rect width="1280" height="720" fill="#123456"/></g></svg>`;
+    const maliciousDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(maliciousSvg)}`;
+
+    await page.setContent(`<!doctype html><html><body>
+      <script>${elemCode}</script>
+      <i484-art id="a1" src="${maliciousDataUrl}" fit="cover" focus="0.5,0.4" style="width:400px;height:400px"></i484-art>
+      <i484-art id="a2" fit="cover" style="width:800px;height:400px">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+          <defs><clipPath id="clip1"><rect width="1280" height="720"/></clipPath></defs>
+          <g clip-path="url(#clip1)" onclick="window.__xss=true"><rect width="1280" height="720" fill="#654321"/></g>
+        </svg>
+      </i484-art>
+    </body></html>`, { waitUntil: 'load' });
+    await page.waitForTimeout(120);
+
+    const wcState = await page.evaluate(() => {
+      const a1 = document.getElementById('a1');
+      const a2 = document.getElementById('a2');
+      const id1 = a1.querySelector('clipPath')?.id;
+      const id2 = a2.querySelector('clipPath')?.id;
+      return {
+        hasShadow: Boolean(a1.shadowRoot),
+        scriptCount: document.querySelectorAll('i484-art script').length,
+        hasOnclick: Boolean(a1.querySelector('[onclick]')),
+        xss: Boolean(window.__xss),
+        id1,
+        id2,
+        vb1: a1.querySelector('svg')?.getAttribute('viewBox'),
+      };
+    });
+    assert.equal(wcState.hasShadow, false, 'Must use Light DOM (no Shadow DOM)');
+    assert.equal(wcState.scriptCount, 0, 'Must strip <script> elements');
+    assert.equal(wcState.hasOnclick, false, 'Must strip onclick handlers');
+    assert.equal(wcState.xss, false);
+    assert.ok(wcState.id1 && wcState.id2 && wcState.id1 !== wcState.id2, `Instance IDs must not collide: ${wcState.id1} vs ${wcState.id2}`);
+    assert.notEqual(wcState.vb1, '0 0 1280 720', 'Square 400x400 container should auto-crop 16:9 viewBox');
+
+    // 2. Test render-qa.mjs --playground and --showcase HTML with zero console errors
+    const pgDir = path.join(tmpDir, 'pg');
+    const scDir = path.join(tmpDir, 'sc');
+    const sample1 = path.join(GALLERY_DIR, '01-colosseum.svg');
+    const sample2 = path.join(GALLERY_DIR, '02-miyajima-torii.svg');
+    execFileSync(process.execPath, [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--playground', '--out', pgDir, sample1], { stdio: 'pipe' });
+    execFileSync(process.execPath, [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--showcase', '--out', scDir, sample1, sample2], { stdio: 'pipe' });
+    const pgHtml = fs.readFileSync(path.join(pgDir, '01-colosseum-playground.html'), 'utf8');
+    const scHtml = fs.readFileSync(path.join(scDir, 'index.html'), 'utf8');
+    await page.setContent(pgHtml, { waitUntil: 'load' });
+    await page.click('[data-mood-btn="night"]');
+    await page.click('[data-frame="mobile"]');
+    await page.setContent(scHtml, { waitUntil: 'load' });
+    assert.equal(consoleErrors.length, 0, `Unexpected Playground/Showcase errors: ${consoleErrors.join('; ')}`);
+
+    // 3. Test build-bundle.mjs emits all 5 files + schemaVersion 1 manifest.json
+    const bundleDir = path.join(tmpDir, 'bundle');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'build-bundle.mjs'),
+      '--in', sample1, '--out', bundleDir, '--ns', 'hero', '--focus', '0.5,0.4', '--seed', '#1D4ED8', '--bg', '#F8F8F6', '--mobile-ratio', '4:5', '--ogp-scale', '1',
+    ], { stdio: 'pipe' });
+    const manifest = JSON.parse(fs.readFileSync(path.join(bundleDir, 'manifest.json'), 'utf8'));
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.namespace, 'hero');
+    assert.equal(manifest.palette.mode, 'seed');
+    assert.equal(fs.existsSync(path.join(bundleDir, manifest.assets.desktop.file)), true);
+    assert.equal(fs.existsSync(path.join(bundleDir, manifest.assets.mobile.file)), true);
+    assert.equal(fs.existsSync(path.join(bundleDir, manifest.assets.ogp.file)), true);
+    assert.equal(fs.existsSync(path.join(bundleDir, manifest.assets.print.file)), true);
+  } finally {
+    await browser.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

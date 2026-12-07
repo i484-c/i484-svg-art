@@ -1,0 +1,6 @@
+/* Docusaurus -> i484-svg-art Token Bridge (Auto Dark Mode via [data-theme="dark"]) */
+.i484-art-bridge,
+i484-art {
+  --art-bg: var(--ifm-background-color, #ffffff);
+  --art-seed: var(--ifm-color-primary, #2e8555);
+}

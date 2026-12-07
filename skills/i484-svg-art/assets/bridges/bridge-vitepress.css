@@ -1,0 +1,6 @@
+/* VitePress -> i484-svg-art Token Bridge (Auto Dark Mode via html.dark) */
+.i484-art-bridge,
+i484-art {
+  --art-bg: var(--vp-c-bg, #ffffff);
+  --art-seed: var(--vp-c-brand-1, #3451b2);
+}

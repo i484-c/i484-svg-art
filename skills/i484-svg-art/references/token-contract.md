@@ -21,27 +21,30 @@
 ## 2. 完全互換の記述パターン
 
 ### 属性には必ずフォールバック HEX を埋め込む
+ベース色は `var(--art-N, #HEX)`、影色は二重フォールバック **`var(--art-N-shade, var(--_art-N-shade, #HEX))`** で記述します：
+
 ```xml
 <rect x="0" y="0" width="1280" height="720" fill="var(--art-bg, #F2ECE6)" />
-<rect x="404" y="218" width="42" height="322" fill="var(--art-1-shade, #CE7E97)" />
+<rect x="404" y="218" width="42" height="322" fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))" />
 <rect x="446" y="218" width="56" height="322" fill="var(--art-1, #E99DB4)" />
 ```
-- `<img>` や OGP・PDF では CSS 変数が親から継承されないため、フォールバック HEX がそのまま描画される。
-- `color-mix()` を `fill` 属性に直接書かないことで、デザインツール（Figma / Illustrator）や古いレンダラーでの解釈失敗を防ぐ。
+- 親ページが `--art-1-shade` を明示指定した場合は、その指定色が最優先で使われます。
+- 親ページがベース色（`--art-1`）だけを上書きした場合は、内部変数 `--_art-1-shade`（`@supports` の `color-mix` 計算値）へ自動追従します。
+- `<img>` や古いレンダラーでは最内側の `#HEX`（OKLCH 計算値と一致）が描画されます。
 
 ### インライン時の影色自動追従（`<defs><style>` 内）
-親ページがベース色（`--art-1` 等）だけを上書きした場合でも影色が自動追従するよう、ルートクラス（例：`.sky-root`）に `@supports` ブロックを置きます：
+`@supports` ブロックでは外部変数 `--art-*-shade` を直接上書きせず、内部変数 **`--_art-*-shade`** だけを作品固有のルートクラス（例：`.sky-root`）に設定します：
 
 ```xml
 <style>
   @supports (color: color-mix(in oklch, red, black)) {
-    .art-root {
-      --art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
-      --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
-      --art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 17%);
-      --art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 15%);
-      --art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 18%);
-      --art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 20%);
+    .sky-root {
+      --_art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
+      --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
+      --_art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 17%);
+      --_art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 15%);
+      --_art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 18%);
+      --_art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 20%);
     }
   }
   .art-grain {
@@ -54,6 +57,8 @@
   }
 </style>
 ```
+
+> 作品ごとに強い日差しや岩陰に合わせて暗化割合（例：`22%`）を調整して構いません。`bake-svg.mjs` は作品の `@supports` ブロックから割合を読み取り、ブラウザー表示と同じ OKLCH 計算値で焼き込みます。
 
 ### 呼び出し側（例：`i484-slides`）との疎結合マッピング
 呼び出し側が独自の命名（`--slide-art-*` 等）を使う場合は、コンテナ側の CSS でエイリアスするだけで追従します：

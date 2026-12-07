@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, namespaceSvgIds, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 
@@ -113,17 +113,28 @@ test('lintSvg catches v2 hard errors (raw HEX, inverted use mask, generic root c
 
 test('SSOT sync: palettes.md and token-contract.md match palettes.mjs and presets.mjs', () => {
   const palettesMd = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/references/palettes.md'), 'utf8');
-  for (const [key, entry] of Object.entries(PALETTES)) {
-    assert.ok(palettesMd.includes(`\`${key}\``), `palettes.md missing palette key "${key}"`);
-    for (const [tok, hex] of Object.entries(entry.tokens)) {
-      assert.ok(palettesMd.includes(hex), `palettes.md missing ${key} ${tok} value ${hex}`);
-    }
-  }
+  assert.ok(palettesMd.includes(renderPalettesTable()), 'palettes.md table is out of sync with renderPalettesTable()');
 
   const tokenMd = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/references/token-contract.md'), 'utf8');
   for (const preset of Object.values(PRESETS)) {
     assert.ok(tokenMd.includes(preset.viewBox), `token-contract.md missing preset viewBox "${preset.viewBox}"`);
   }
+});
+
+test('nested -shade fallback and per-artwork shade ratio extraction work with applyPalette', () => {
+  const mv = fs.readFileSync(path.join(GALLERY_DIR, '04-monument-valley.svg'), 'utf8');
+  const ratios = extractShadeRatios(mv);
+  assert.equal(ratios['--art-2'], 0.22);
+
+  const baked = applyPalette(mv, 'warm-ivory', { bake: true });
+  assert.doesNotMatch(baked, /var\(--/);
+  assert.ok(baked.includes(darkenHex('#DA684E', 0.22)), 'baked SVG should use artwork-specific 22% shade ratio');
+
+  // Legacy shade pattern triggers lint warning
+  const legacy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><style>@supports (color: color-mix(in oklch, red, black)) { .x-root { --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%); } }</style></defs><g class="x-root"><rect fill="var(--art-1-shade, #C17F93)"/></g></svg>`;
+  const legacyRes = lintSvg(legacy, 'legacy.svg');
+  assert.equal(legacyRes.pass, true);
+  assert.ok(legacyRes.warnings.some((w) => w.includes('Legacy -shade')));
 });
 
 test('presets return expected dimensions', () => {

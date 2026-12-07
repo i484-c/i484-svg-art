@@ -55,9 +55,22 @@ export function lintSvg(svgSource, name = 'input.svg') {
   }
 
   // Tokenized master checks: every var(--art-*) must have fallback, no raw HEX fill outside <stop>, must use -shade
-  const bareVars = [...code.matchAll(/var\(\s*(--art-[a-z0-9-]+)\s*\)/g)].map((m) => m[1]);
+  const bareVars = [...code.matchAll(/var\(\s*(--_?art-[a-z0-9-]+)\s*\)/g)].map((m) => m[1]);
   for (const v of bareVars) {
     issues.push(`CSS variable ${v} is missing a fallback HEX value`);
+  }
+
+  // Nested shade var() inner fallback check + legacy shade syntax warning
+  for (const m of code.matchAll(/var\(\s*(--art-[a-z0-9-]+-shade)\s*,\s*var\(\s*(--_art-[a-z0-9-]+-shade)\s*(?:,\s*([^)]*))?\)\s*\)/g)) {
+    const innerFallback = (m[3] || '').trim();
+    if (!/^#[0-9a-fA-F]{6}$/.test(innerFallback)) {
+      issues.push(`Nested shade variable ${m[1]} is missing a valid 6-digit fallback HEX inside ${m[2]}`);
+    }
+  }
+  const legacyShadeAttr = /var\(\s*--art-[a-z0-9-]+-shade\s*,\s*#[0-9a-fA-F]{3,8}\s*\)/.test(code);
+  const legacySupportsOverride = /@supports[\s\S]*?--art-(?:light|[1-5])-shade\s*:\s*color-mix/.test(code);
+  if (legacyShadeAttr || legacySupportsOverride) {
+    warnings.push('Legacy -shade pattern detected; use --_art-*-shade in @supports and var(--art-*-shade, var(--_art-*-shade, #HEX)) so host -shade overrides take precedence');
   }
 
   if (isTokenizedMaster) {

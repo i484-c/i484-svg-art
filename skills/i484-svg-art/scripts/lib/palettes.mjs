@@ -1,79 +1,66 @@
-export const PALETTES = {
+export const DEFAULT_SHADE_RATIOS = {
+  '--art-light': 0.12,
+  '--art-1': 0.15,
+  '--art-2': 0.17,
+  '--art-3': 0.15,
+  '--art-4': 0.18,
+  '--art-5': 0.2,
+};
+
+const BASE_PALETTES = {
   'warm-ivory': {
     label: 'Warm Ivory (Light)',
-    tokens: {
+    shortLabel: '明',
+    base: {
       '--art-bg': '#F2ECE6',
       '--art-light': '#FAF7F2',
-      '--art-light-shade': '#E1DAD0',
       '--art-1': '#E99DB4',
-      '--art-1-shade': '#CE7E97',
       '--art-2': '#DA684E',
-      '--art-2-shade': '#B94D35',
       '--art-3': '#E2AE55',
-      '--art-3-shade': '#C48F39',
       '--art-4': '#8EAAB9',
-      '--art-4-shade': '#6E8D9E',
       '--art-5': '#46877B',
-      '--art-5-shade': '#316A60',
     },
   },
   'deep-teal': {
     label: 'Deep Teal (Dark)',
-    tokens: {
+    shortLabel: '暗',
+    base: {
       '--art-bg': '#3A8277',
       '--art-light': '#F4EFE8',
-      '--art-light-shade': '#D7CFC3',
       '--art-1': '#EB9CB4',
-      '--art-1-shade': '#CE7C96',
       '--art-2': '#E07156',
-      '--art-2-shade': '#BF553C',
       '--art-3': '#E0AE56',
-      '--art-3-shade': '#C18F3A',
       '--art-4': '#8CAAB9',
-      '--art-4-shade': '#6B8B9D',
       '--art-5': '#2B685E',
-      '--art-5-shade': '#1E5048',
     },
   },
   'pale-pink': {
     label: 'Pale Pink (Soft)',
-    tokens: {
+    shortLabel: 'ソフト',
+    base: {
       '--art-bg': '#FBDCE9',
       '--art-light': '#FCF7F2',
-      '--art-light-shade': '#E3D6CD',
       '--art-1': '#F0A4B8',
-      '--art-1-shade': '#D5829A',
       '--art-2': '#DC6A4F',
-      '--art-2-shade': '#BC5037',
       '--art-3': '#E0AC51',
-      '--art-3-shade': '#C18E36',
       '--art-4': '#93B0C1',
-      '--art-4-shade': '#7291A5',
       '--art-5': '#46887B',
-      '--art-5-shade': '#316D61',
     },
   },
   'slate-blue': {
     label: 'Slate Blue (Mid)',
-    tokens: {
+    shortLabel: '中明度',
+    base: {
       '--art-bg': '#9FB6D0',
       '--art-light': '#F6F2EC',
-      '--art-light-shade': '#DCD5CB',
       '--art-1': '#E79FB6',
-      '--art-1-shade': '#CA7F98',
       '--art-2': '#D1788C',
-      '--art-2-shade': '#B35C70',
       '--art-3': '#E3B464',
-      '--art-3-shade': '#C59648',
       '--art-4': '#C5D4DF',
-      '--art-4-shade': '#A3B6C5',
       '--art-5': '#488278',
-      '--art-5-shade': '#33665D',
     },
   },
 };
-
-export const PALETTE_KEYS = Object.keys(PALETTES);
 
 function srgbToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -106,11 +93,12 @@ export function darkenHex(hex, ratio = 0.16) {
   const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
   const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
 
-  // Mix toward black (L=0, C=0) in OKLCH: scales L and Chroma (thus a, bLab) by (1 - ratio)
+  // Mix toward black (L=0, C=0) in OKLCH; match Chromium's powerless hue (C < 0.012 -> h=0)
   const k = Math.max(0, Math.min(1, 1 - ratio));
+  const C = Math.hypot(a, bLab);
   const L2 = L * k;
-  const a2 = a * k;
-  const b2 = bLab * k;
+  const a2 = (C < 0.012 ? C : a) * k;
+  const b2 = (C < 0.012 ? 0 : bLab) * k;
 
   // OKLab -> Linear sRGB
   const l_ = (L2 + 0.3963377774 * a2 + 0.2158037573 * b2) ** 3;
@@ -131,44 +119,99 @@ export function darkenHex(hex, ratio = 0.16) {
 }
 
 /**
- * Expand base tokens (--art-bg, --art-light, --art-1..5) with automatic OKLCH -shade tokens when omitted.
+ * Compute OKLab lightness L (0..1) of a 6-digit hex color (used for contrast checks).
  */
-export function resolveTokens(baseOrPalette) {
-  if (typeof baseOrPalette === 'string') {
-    const entry = PALETTES[baseOrPalette];
-    if (!entry) {
-      throw new Error(`Unknown palette "${baseOrPalette}". Available: ${PALETTE_KEYS.join(', ')}`);
-    }
-    return { ...entry.tokens };
+export function hexToOklabL(hex) {
+  const clean = hex.trim().replace(/^#/, '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
+    throw new Error(`Invalid 6-digit hex color: ${hex}`);
   }
+  const r = srgbToLinear(parseInt(clean.slice(0, 2), 16) / 255);
+  const g = srgbToLinear(parseInt(clean.slice(2, 4), 16) / 255);
+  const b = srgbToLinear(parseInt(clean.slice(4, 6), 16) / 255);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+}
 
-  const tokens = { ...baseOrPalette };
-  const shadePairs = [
-    ['--art-light', '--art-light-shade', 0.12],
-    ['--art-1', '--art-1-shade', 0.15],
-    ['--art-2', '--art-2-shade', 0.17],
-    ['--art-3', '--art-3-shade', 0.15],
-    ['--art-4', '--art-4-shade', 0.18],
-    ['--art-5', '--art-5-shade', 0.2],
-  ];
-  for (const [baseKey, shadeKey, ratio] of shadePairs) {
+function buildPaletteTokens(base, ratios = DEFAULT_SHADE_RATIOS) {
+  const tokens = { ...base };
+  for (const [baseKey, defaultRatio] of Object.entries(DEFAULT_SHADE_RATIOS)) {
+    const shadeKey = `${baseKey}-shade`;
     if (tokens[baseKey] && !tokens[shadeKey]) {
+      const ratio = ratios[baseKey] ?? defaultRatio;
       tokens[shadeKey] = darkenHex(tokens[baseKey], ratio);
     }
   }
   return tokens;
 }
 
+export const PALETTES = Object.fromEntries(
+  Object.entries(BASE_PALETTES).map(([key, def]) => [
+    key,
+    {
+      label: def.label,
+      shortLabel: def.shortLabel,
+      tokens: buildPaletteTokens(def.base, DEFAULT_SHADE_RATIOS),
+    },
+  ]),
+);
+
+export const PALETTE_KEYS = Object.keys(PALETTES);
+
+/**
+ * Extract per-artwork shade darken ratios from `@supports (... color-mix ...)` block.
+ * Supports both new `--_art-N-shade` and legacy `--art-N-shade`.
+ */
+export function extractShadeRatios(svgSource) {
+  const ratios = { ...DEFAULT_SHADE_RATIOS };
+  for (const m of svgSource.matchAll(/--_?(art-(?:light|[1-5]))-shade\s*:\s*color-mix\([^;]*black\s+([0-9.]+)%\s*\)/g)) {
+    const baseKey = `--${m[1]}`;
+    const pct = parseFloat(m[2]);
+    if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
+      ratios[baseKey] = pct / 100;
+    }
+  }
+  return ratios;
+}
+
+/**
+ * Expand base tokens (--art-bg, --art-light, --art-1..5) with automatic OKLCH -shade tokens.
+ * Optional `ratios` overrides per-token darken ratios (e.g. extracted from an artwork's @supports block).
+ */
+export function resolveTokens(baseOrPalette, ratios = DEFAULT_SHADE_RATIOS) {
+  if (typeof baseOrPalette === 'string') {
+    const entry = BASE_PALETTES[baseOrPalette];
+    if (!entry) {
+      throw new Error(`Unknown palette "${baseOrPalette}". Available: ${PALETTE_KEYS.join(', ')}`);
+    }
+    return buildPaletteTokens(entry.base, ratios);
+  }
+  return buildPaletteTokens(baseOrPalette, ratios);
+}
+
 /**
  * Apply a palette or token map to an SVG string.
- * - bake: false -> updates fallback HEX inside var(--art-*, #HEX) while keeping CSS variables live
- * - bake: true  -> replaces var(--art-*, #HEX) with flat HEX and removes @supports color-mix block
- * - stripGrain: true -> removes grain rect, filter, .art-grain CSS, @media print grain rule, and empty <style>
+ * Supports both nested `var(--art-N-shade, var(--_art-N-shade, #HEX))` and flat `var(--art-N, #HEX)`.
+ * Uses the artwork's own `@supports` color-mix percentages so baked HEX matches browser rendering within ±1/255.
  */
 export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGrain = false } = {}) {
-  const tokens = resolveTokens(paletteOrTokens);
+  const ratios = extractShadeRatios(svgSource);
+  const tokens = resolveTokens(paletteOrTokens, ratios);
 
-  let out = svgSource.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^)]+)\)/g, (match, varName) => {
+  // 1. Nested shade form: var(--art-N-shade, var(--_art-N-shade, #HEX))
+  let out = svgSource.replace(
+    /var\(\s*(--art-[a-z0-9-]+-shade)\s*,\s*var\(\s*(--_art-[a-z0-9-]+-shade)\s*,\s*([^)]+)\)\s*\)/g,
+    (match, shadeVar, internalVar) => {
+      const hex = tokens[shadeVar];
+      if (!hex) return match;
+      return bake ? hex : `var(${shadeVar}, var(${internalVar}, ${hex}))`;
+    },
+  );
+
+  // 2. Single-level var(--art-*, #HEX) (base tokens and legacy shade tokens)
+  out = out.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^)]+)\)/g, (match, varName) => {
     const hex = tokens[varName];
     if (!hex) return match;
     return bake ? hex : `var(${varName}, ${hex})`;
@@ -218,7 +261,6 @@ export function namespaceSvgIds(svgSource, prefix) {
   }
 
   let out = svgSource;
-  // Pass 1: replace with unique placeholders to prevent chained overwrites
   const placeholders = new Map();
   let idx = 0;
   for (const [oldId, nextId] of mapping.entries()) {
@@ -232,12 +274,10 @@ export function namespaceSvgIds(svgSource, prefix) {
       .replace(new RegExp(`href="#${escaped}"`, 'g'), `href="#${token}"`);
   }
 
-  // Pass 2: replace placeholders with final IDs
   for (const [token, nextId] of placeholders.entries()) {
     out = out.replaceAll(token, nextId);
   }
 
-  // Also rewrite .{oldPrefix}-root class in both markup and <style>
   if (oldPrefix && oldPrefix !== cleanPrefix) {
     const escapedOld = oldPrefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     out = out
@@ -246,4 +286,25 @@ export function namespaceSvgIds(svgSource, prefix) {
   }
 
   return out;
+}
+
+/**
+ * Generate the Markdown palette reference table from `PALETTES` (single source of truth).
+ */
+export function renderPalettesTable() {
+  const headerCols = PALETTE_KEYS.map((k) => `\`${k}\`（${PALETTES[k].shortLabel}）`);
+  const lines = [
+    `| トークン | ${headerCols.join(' | ')} |`,
+    `|---|${PALETTE_KEYS.map(() => '---').join('|')}|`,
+    `| \`--art-bg\` | ${PALETTE_KEYS.map((k) => `\`${PALETTES[k].tokens['--art-bg']}\``).join(' | ')} |`,
+  ];
+  for (const [baseKey, ratio] of Object.entries(DEFAULT_SHADE_RATIOS)) {
+    const pct = Math.round(ratio * 100);
+    const shadeKey = `${baseKey}-shade`;
+    const cells = PALETTE_KEYS.map(
+      (k) => `\`${PALETTES[k].tokens[baseKey]}\` / \`${PALETTES[k].tokens[shadeKey]}\``,
+    );
+    lines.push(`| \`${baseKey}\` / \`shade\` (${pct}%) | ${cells.join(' | ')} |`);
+  }
+  return lines.join('\n');
 }

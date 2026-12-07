@@ -73,13 +73,13 @@
       <polygon points="464,494 478,498 486,518 468,522" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
 
       <!-- Abbey Church & La Merveille (2-tone left-lit / right-shaded architecture) -->
-      <!-- Spire: lit west edge & shaded east face -->
-      <polygon points="412,414 409,450 412,452" fill="var(--art-2, #C7A99B)" />
-      <polygon points="412,414 412,452 417,452" fill="var(--art-5, #2B2C34)" />
+      <!-- Spire: full-width shaded backing + lit west overlap -->
+      <polygon points="412,414 409,452 417,452" fill="var(--art-5, #2B2C34)" />
+      <polygon points="412,414 409,450 413,452" fill="var(--art-2, #C7A99B)" />
 
-      <!-- Crossing tower & lantern -->
-      <polygon points="404,452 412,452 412,476 402,476" fill="var(--art-4, #6F727C)" />
-      <polygon points="412,452 421,452 424,476 412,476" fill="var(--art-5, #2B2C34)" />
+      <!-- Crossing tower & lantern: full-width shaded backing + left-lit overlap + west rim -->
+      <polygon points="404,452 421,452 424,476 402,476" fill="var(--art-5, #2B2C34)" />
+      <polygon points="404,452 413,452 413,476 402,476" fill="var(--art-4, #6F727C)" />
       <polygon points="404,452 407,452 406,474 402,474" fill="var(--art-2, #C7A99B)" />
 
       <!-- Abbey west wing & transept -->
@@ -132,24 +132,24 @@
       <rect x="282" y="548" width="106" height="14" fill="var(--art-3, #C4B3A8)" />
       <rect x="444" y="548" width="90" height="14" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
 
-      <!-- Bastion towers along curtain wall (left lit / right shaded) -->
+      <!-- Bastion towers along curtain wall (full-width shaded backing + left-lit overlap) -->
+      <rect x="282" y="544" width="18" height="18" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
       <rect x="282" y="544" width="8" height="18" fill="var(--art-3, #C4B3A8)" />
-      <rect x="290" y="544" width="10" height="18" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
 
+      <rect x="328" y="544" width="16" height="18" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
       <rect x="328" y="544" width="7" height="18" fill="var(--art-2, #C7A99B)" />
-      <rect x="335" y="544" width="9" height="18" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
 
+      <rect x="372" y="543" width="16" height="19" fill="var(--art-5, #2B2C34)" />
       <rect x="372" y="543" width="7" height="19" fill="var(--art-3, #C4B3A8)" />
-      <rect x="379" y="543" width="9" height="19" fill="var(--art-5, #2B2C34)" />
 
+      <rect x="418" y="544" width="16" height="18" fill="var(--art-5, #2B2C34)" />
       <rect x="418" y="544" width="7" height="18" fill="var(--art-3, #C4B3A8)" />
-      <rect x="425" y="544" width="9" height="18" fill="var(--art-5, #2B2C34)" />
 
+      <rect x="468" y="543" width="18" height="19" fill="var(--art-5, #2B2C34)" />
       <rect x="468" y="543" width="8" height="19" fill="var(--art-4, #6F727C)" />
-      <rect x="476" y="543" width="10" height="19" fill="var(--art-5, #2B2C34)" />
 
+      <rect x="514" y="544" width="20" height="18" fill="var(--art-5-shade, var(--_art-5-shade, #25262E))" />
       <rect x="514" y="544" width="8" height="18" fill="var(--art-4, #6F727C)" />
-      <rect x="522" y="544" width="12" height="18" fill="var(--art-5-shade, var(--_art-5-shade, #25262E))" />
     </g>
   </defs>
 
@@ -165,25 +165,19 @@
     <polygon points="640,404 820,378 960,382 1140,368 1280,368 1280,424 610,424" fill="var(--art-light, #F2F3F6)" opacity="0.26" />
     <polygon points="560,422 1040,414 1280,414 1280,444 590,440" fill="var(--art-3, #C4B3A8)" opacity="0.24" />
 
-    <!-- L1: Distant causeway, horizon flats & bright shoreline channel (y=560..584) -->
-    <rect x="0" y="560" width="290" height="6" fill="var(--art-4, #6F727C)" />
-    <rect x="0" y="562" width="286" height="3" fill="var(--art-5, #2B2C34)" />
-    <rect x="530" y="560" width="750" height="5" fill="var(--art-4, #6F727C)" />
-
-    <!-- Calm sunset water channel between mount base and reflection (y=564..584) -->
+    <!-- L1: Distant causeway, horizon flats & 2-tone sunset tidal channel (y=560..584) -->
+    <rect x="0" y="560" width="1280" height="5" fill="var(--art-4, #6F727C)" />
+    <rect x="0" y="561" width="288" height="3" fill="var(--art-5, #2B2C34)" />
     <rect x="0" y="564" width="1280" height="20" fill="var(--art-3, #C4B3A8)" />
-    <rect x="0" y="566" width="660" height="8" fill="var(--art-light, #F2F3F6)" opacity="0.48" />
-    <rect x="534" y="565" width="746" height="12" fill="var(--art-4, #6F727C)" opacity="0.45" />
-    <polygon points="0,572 320,572 480,577 0,579" fill="var(--art-4, #6F727C)" />
-    <polygon points="0,579 440,579 410,584 0,584" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
-    <polygon points="534,578 1280,578 1280,584 534,584" fill="var(--art-4, #6F727C)" />
+    <polygon points="530,564 1280,564 1280,584 440,584" fill="var(--art-4, #6F727C)" />
+    <polygon points="0,575 340,576 410,584 0,584" fill="var(--art-4-shade, var(--_art-4-shade, #5C5F68))" />
 
     <!-- L1-L3: Tidal bay, reflection, sandbars & foreground mudflats (y=584..960) -->
     <g clip-path="url(#msm-water-clip)">
       <!-- Water base: cool slate water with natural sunset reflection pool -->
       <rect x="0" y="584" width="1280" height="376" fill="var(--art-4, #6F727C)" />
       <rect x="0" y="584" width="980" height="220" fill="url(#msm-water-sheen)" />
-      <polygon points="0,584 560,584 480,618 0,624" fill="var(--art-light, #F2F3F6)" opacity="0.28" />
+      <polygon points="0,584 560,584 480,618 0,624" fill="var(--art-light, #F2F3F6)" opacity="0.18" />
 
       <!-- Inverted mount reflection inside outer mask wrapper -->
       <g mask="url(#msm-reflect-mask)">
@@ -192,7 +186,7 @@
 
       <!-- Subtle calm horizontal water ripples crossing the reflection -->
       <rect x="260" y="592" width="290" height="3" fill="var(--art-3, #C4B3A8)" opacity="0.48" />
-      <rect x="280" y="612" width="240" height="3" fill="var(--art-light, #F2F3F6)" opacity="0.36" />
+      <rect x="280" y="612" width="240" height="3" fill="var(--art-3, #C4B3A8)" opacity="0.38" />
       <rect x="330" y="638" width="160" height="2" fill="var(--art-3, #C4B3A8)" opacity="0.4" />
 
       <!-- Right-side diagonal tidal sandbar wedge (major foreground-midground edge) -->

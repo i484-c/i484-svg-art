@@ -3,7 +3,7 @@
     <style>
       @supports (color: color-mix(in oklch, red, black)) {
         .miya-root {
-          --_art-light-shade: color-mix(in oklch, var(--art-light, #E7E8F1), var(--art-shade-ink, #230807) 12%);
+          --_art-light-shade: color-mix(in oklch, var(--art-light, #FAF8F4), var(--art-shade-ink, #230807) 12%);
           --_art-1-shade: color-mix(in oklch, var(--art-1, #A4ADBF), var(--art-shade-ink, #230807) 15%);
           --_art-2-shade: color-mix(in oklch, var(--art-2, #C95647), var(--art-shade-ink, #230807) 17%);
           --_art-3-shade: color-mix(in oklch, var(--art-3, #A6675E), var(--art-shade-ink, #230807) 15%);
@@ -49,36 +49,49 @@
 
   <g class="miya-root">
     <!-- L0: Quiet Seto Inland Sea Sky -->
-    <rect width="1280" height="754" fill="var(--art-bg, #E7E8F1)" />
+    <rect width="1280" height="754" fill="var(--art-bg, #D4DCEA)" />
 
     <!-- L1: Distant Mountain Ridges (2-tone split, light from upper right) -->
-    <path d="M 0,224 L 110,214 L 185,228 L 265,202 L 320,228 L 415,194 L 478,230 L 550,216 L 615,238 L 690,208 L 760,234 L 818,212 L 898,238 L 982,252 L 1082,246 L 1185,264 L 1280,272 L 1280,468 L 0,468 Z"
+    <path d="M 0,228 L 110,218 L 185,232 L 265,206 L 320,232 L 415,198 L 478,234 L 550,220 L 615,242 L 690,212 L 760,238 L 818,216 L 898,242 L 982,256 L 1082,250 L 1185,268 L 1280,276 L 1280,468 L 0,468 Z"
           fill="var(--art-4-shade, var(--_art-4-shade, #757689))" />
     <!-- Lit right-facing far mountain slopes -->
-    <path d="M 110,214 L 185,228 L 265,202 L 320,228 L 262,286 L 152,292 Z" fill="var(--art-4, #8992A1)" />
-    <path d="M 415,194 L 478,230 L 550,216 L 615,238 L 570,306 L 448,296 Z" fill="var(--art-4, #8992A1)" />
-    <path d="M 690,208 L 760,234 L 818,212 L 898,238 L 982,252 L 1082,246 L 1185,264 L 1280,272 L 1280,346 L 698,326 Z" fill="var(--art-4, #8992A1)" />
+    <path d="M 110,218 L 185,232 L 265,206 L 320,232 L 262,286 L 152,292 Z" fill="var(--art-4, #8992A1)" />
+    <path d="M 415,198 L 478,234 L 550,220 L 615,242 L 570,306 L 448,296 Z" fill="var(--art-4, #8992A1)" />
+    <path d="M 690,212 L 760,238 L 818,216 L 898,242 L 982,256 L 1082,250 L 1185,268 L 1280,276 L 1280,346 L 698,326 Z" fill="var(--art-4, #8992A1)" />
+    <!-- Secondary sunlit ridge facets on distant island peaks -->
+    <polygon points="265,206 320,232 288,266 246,246" fill="var(--art-light, #FAF8F4)" opacity="0.24" />
+    <polygon points="818,216 898,242 868,274 796,256" fill="var(--art-light, #FAF8F4)" opacity="0.24" />
 
     <!-- Atmospheric haze separating far ridge from coastal headland -->
-    <rect x="0" y="256" width="1280" height="72" fill="var(--art-light, #E7E8F1)" opacity="0.2" />
+    <rect x="0" y="264" width="1280" height="68" fill="var(--art-light, #FAF8F4)" opacity="0.2" />
 
     <!-- L1: Closer Coastal Headland & Shoreline Terrace -->
     <path d="M 0,308 L 145,286 L 290,322 L 450,356 L 640,368 L 815,326 L 965,284 L 1135,308 L 1280,302 L 1280,468 L 0,468 Z"
           fill="var(--art-4-shade, var(--_art-4-shade, #757689))" />
+    <!-- Lit right-facing headland facets & forested spurs -->
+    <path d="M 145,286 L 290,322 L 368,368 L 236,384 L 164,334 Z" fill="var(--art-4, #8992A1)" opacity="0.55" />
+    <path d="M 815,326 L 965,284 L 1032,334 L 890,378 Z" fill="var(--art-4, #8992A1)" opacity="0.5" />
     <path d="M 965,284 L 1135,308 L 1280,302 L 1280,420 L 942,418 Z"
           fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.34" />
     <path d="M 0,308 L 145,286 L 254,322 L 204,418 L 0,418 Z"
           fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.3" />
 
-    <!-- Minimal quiet coastal blocks (L1 architectural grounding without window clutter) -->
-    <rect x="96" y="422" width="84" height="42" fill="var(--art-light-shade, var(--_art-light-shade, #D6C8C6))" />
-    <rect x="148" y="422" width="32" height="42" fill="var(--art-light, #E7E8F1)" />
-    <rect x="492" y="388" width="70" height="38" fill="var(--art-light, #E7E8F1)" opacity="0.72" />
-    <rect x="1012" y="428" width="52" height="36" fill="var(--art-light-shade, var(--_art-light-shade, #D6C8C6))" />
-    <rect x="1116" y="432" width="48" height="32" fill="var(--art-light, #E7E8F1)" />
+    <!-- Minimal quiet coastal shrine pavilions (full-width shaded backing + right-lit overlap + pitched roofs) -->
+    <rect x="96" y="422" width="84" height="38" fill="var(--art-light-shade, var(--_art-light-shade, #E0D6D5))" />
+    <rect x="144" y="422" width="36" height="38" fill="var(--art-light, #FAF8F4)" />
+    <polygon points="88,422 138,408 188,422" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.65" />
 
-    <!-- Crisp coastal embankment line -->
-    <rect x="0" y="462" width="1280" height="6" fill="var(--art-light, #E7E8F1)" opacity="0.75" />
+    <rect x="1012" y="428" width="52" height="32" fill="var(--art-light-shade, var(--_art-light-shade, #E0D6D5))" />
+    <rect x="1040" y="428" width="24" height="32" fill="var(--art-light, #FAF8F4)" />
+    <polygon points="1006,428 1038,418 1070,428" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.65" />
+
+    <rect x="1116" y="432" width="48" height="28" fill="var(--art-light-shade, var(--_art-light-shade, #E0D6D5))" />
+    <rect x="1142" y="432" width="22" height="28" fill="var(--art-light, #FAF8F4)" />
+    <polygon points="1110,432 1140,422 1170,432" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.65" />
+
+    <!-- Crisp 2-tone coastal seawall (full-height shaded backing + opaque sunlit coping) -->
+    <rect x="0" y="458" width="1280" height="10" fill="var(--art-4-shade, var(--_art-4-shade, #757689))" />
+    <rect x="0" y="458" width="1280" height="4" fill="var(--art-light-shade, var(--_art-light-shade, #E0D6D5))" />
 
     <!-- L1-L3: Seto Inland Sea -->
     <g clip-path="url(#miya-sea-clip)">
@@ -93,16 +106,45 @@
       </g>
 
       <!-- Clean horizontal tide ripples & buoy accents -->
-      <rect x="80" y="514" width="320" height="2" fill="var(--art-light, #E7E8F1)" opacity="0.25" />
-      <rect x="860" y="528" width="310" height="2" fill="var(--art-light, #E7E8F1)" opacity="0.24" />
+      <rect x="80" y="514" width="320" height="2" fill="var(--art-light, #FAF8F4)" opacity="0.25" />
+      <rect x="860" y="528" width="310" height="2" fill="var(--art-light, #FAF8F4)" opacity="0.24" />
       <rect x="180" y="586" width="240" height="2" fill="var(--art-4-shade, var(--_art-4-shade, #757689))" opacity="0.26" />
-      <rect x="840" y="618" width="280" height="2" fill="var(--art-light, #E7E8F1)" opacity="0.22" />
+      <rect x="840" y="618" width="280" height="2" fill="var(--art-light, #FAF8F4)" opacity="0.22" />
       <rect x="60" y="692" width="420" height="3" fill="var(--art-4-shade, var(--_art-4-shade, #757689))" opacity="0.26" />
-      <rect x="820" y="716" width="360" height="3" fill="var(--art-light, #E7E8F1)" opacity="0.18" />
+      <rect x="820" y="716" width="360" height="3" fill="var(--art-light, #FAF8F4)" opacity="0.18" />
     </g>
 
     <!-- L2-L4: Itsukushima Great Torii (centered at x=638, standing in sea at y=562) -->
     <g id="miya-torii-group">
+      <!-- 0. Iconic Ryobu-Torii Chigobashira Auxiliary Side Pillars & Tie Beams (behind main pillars) -->
+      <!-- Left chigobashira pair (outer x=460..474, inner x=554..568) -->
+      <rect x="460" y="346" width="14" height="216" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="467" y="346" width="7" height="216" fill="var(--art-2, #C95647)" />
+      <rect x="554" y="346" width="14" height="216" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="561" y="346" width="7" height="216" fill="var(--art-2, #C95647)" />
+
+      <!-- Right chigobashira pair (inner x=706..720, outer x=800..814) -->
+      <rect x="706" y="346" width="14" height="216" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="713" y="346" width="7" height="216" fill="var(--art-2, #C95647)" />
+      <rect x="800" y="346" width="14" height="216" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="807" y="346" width="7" height="216" fill="var(--art-2, #C95647)" />
+
+      <!-- Chigobashira bronze top caps & waterline shadow collars -->
+      <path d="M 458,342 h 18 v 6 h -18 Z M 552,342 h 18 v 6 h -18 Z M 704,342 h 18 v 6 h -18 Z M 798,342 h 18 v 6 h -18 Z"
+            fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
+      <path d="M 460,550 h 14 v 12 h -14 Z M 554,550 h 14 v 12 h -14 Z M 706,550 h 14 v 12 h -14 Z M 800,550 h 14 v 12 h -14 Z"
+            fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.6" />
+
+      <!-- Horizontal chigobashira tie beams (upper y=360, lower y=468) -->
+      <path d="M 448,360 h 132 v 12 h -132 Z M 450,468 h 128 v 12 h -128 Z"
+            fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <path d="M 448,360 h 132 v 8 h -132 Z M 450,468 h 128 v 8 h -128 Z"
+            fill="var(--art-2, #C95647)" />
+      <path d="M 694,360 h 132 v 12 h -132 Z M 696,468 h 128 v 12 h -128 Z"
+            fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <path d="M 694,360 h 132 v 8 h -132 Z M 696,468 h 128 v 8 h -128 Z"
+            fill="var(--art-2, #C95647)" />
+
       <!-- 1. Continuous Base Silhouette (evenodd preserves open upper bays with zero structural gaps) -->
       <path fill-rule="evenodd"
             d="M 342,212 Q 638,264 934,212 L 918,244 Q 904,254 892,258 L 774,266 L 774,308 L 860,308 L 860,330 L 774,330 L 774,396 L 782,402 L 782,562 L 738,562 L 738,402 L 746,396 L 746,330 L 660,330 L 660,352 L 616,352 L 616,330 L 530,330 L 530,396 L 536,402 L 536,562 L 492,562 L 492,402 L 502,396 L 502,330 L 416,330 L 416,308 L 502,308 L 502,266 L 384,258 Q 372,254 358,244 Z
@@ -126,11 +168,14 @@
       <path d="M 348,220 Q 638,270 928,220 L 924,227 Q 638,278 352,227 Z"
             fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
       <!-- Fine sunlit top ridge glint -->
-      <path d="M 344,211 Q 638,263 932,211" fill="none" stroke="var(--art-light, #E7E8F1)" stroke-width="1.5" opacity="0.6" />
+      <path d="M 344,211 Q 638,263 932,211" fill="none" stroke="var(--art-light, #FAF8F4)" stroke-width="1.5" opacity="0.6" />
 
-      <!-- 4. Lower Horizontal Nuki Crossbeam + Wedge Blocks (Kusabi) -->
+      <!-- 4. Lower Horizontal Nuki Crossbeam (full-height shaded backing + upper lit overlap) + Kibana End Caps + Kusabi Wedges -->
+      <rect x="416" y="308" width="444" height="22" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
       <rect x="416" y="308" width="444" height="16" fill="var(--art-2, #C95647)" />
-      <rect x="416" y="324" width="444" height="6" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <!-- Kibana angled bronze beam end caps -->
+      <polygon points="408,308 420,308 420,330 412,330" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
+      <polygon points="856,308 868,308 864,330 856,330" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
       <!-- Tapered wooden wedges at pillar joints -->
       <polygon points="484,306 502,306 502,312 484,310" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
       <polygon points="530,306 548,306 548,310 530,312" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
@@ -145,28 +190,24 @@
       <rect x="635" y="288" width="6" height="18" fill="var(--art-3, #A6675E)" />
       <rect x="635" y="312" width="6" height="22" fill="var(--art-3, #A6675E)" />
 
-      <!-- 6. Upper Main Pillars (Hashira) & Daiwa Capitals (light from upper right) -->
-      <!-- Left pillar: shaded left, lit right -->
-      <rect x="502" y="266" width="12" height="130" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <!-- 6. Upper Main Pillars (Hashira) & Daiwa Capitals (full-width shaded backing + right-lit overlap) -->
+      <rect x="502" y="266" width="28" height="130" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
       <rect x="514" y="266" width="16" height="130" fill="var(--art-2, #C95647)" />
-      <!-- Right pillar: shaded left, lit right -->
-      <rect x="746" y="266" width="12" height="130" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="746" y="266" width="28" height="130" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
       <rect x="758" y="266" width="16" height="130" fill="var(--art-2, #C95647)" />
       <!-- Dark bronze Daiwa collar rings -->
       <rect x="498" y="264" width="36" height="10" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
       <rect x="742" y="264" width="36" height="10" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
 
-      <!-- 7. Lower Nemaki Sleeves, Flared Copper Caps & Waterline Bases -->
-      <!-- Left lower pillar -->
-      <rect x="492" y="406" width="19" height="156" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <!-- 7. Lower Nemaki Sleeves, Flared Copper Caps & Waterline Bases (full-width shaded backing + right-lit overlap) -->
+      <rect x="492" y="406" width="44" height="156" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
       <rect x="511" y="406" width="25" height="156" fill="var(--art-2, #C95647)" />
       <rect x="492" y="548" width="44" height="14" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.62" />
       <!-- Flared Nemaki cap left -->
       <polygon points="484,404 494,394 534,394 544,404" fill="var(--art-5, #412321)" />
       <rect x="484" y="404" width="60" height="4" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
 
-      <!-- Right lower pillar -->
-      <rect x="738" y="406" width="19" height="156" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
+      <rect x="738" y="406" width="44" height="156" fill="var(--art-2-shade, var(--_art-2-shade, #AA473C))" />
       <rect x="757" y="406" width="25" height="156" fill="var(--art-2, #C95647)" />
       <rect x="738" y="548" width="44" height="14" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" opacity="0.62" />
       <!-- Flared Nemaki cap right -->
@@ -174,8 +215,8 @@
       <rect x="730" y="404" width="60" height="4" fill="var(--art-5-shade, var(--_art-5-shade, #3B1D1B))" />
 
       <!-- Subtle waterline foam rings -->
-      <rect x="486" y="560" width="56" height="3" fill="var(--art-light, #E7E8F1)" opacity="0.5" />
-      <rect x="732" y="560" width="56" height="3" fill="var(--art-light, #E7E8F1)" opacity="0.5" />
+      <rect x="486" y="560" width="56" height="3" fill="var(--art-light, #FAF8F4)" opacity="0.5" />
+      <rect x="732" y="560" width="56" height="3" fill="var(--art-light, #FAF8F4)" opacity="0.5" />
     </g>
 
     <!-- Subtle paper grain (auto-disabled on @media print) -->

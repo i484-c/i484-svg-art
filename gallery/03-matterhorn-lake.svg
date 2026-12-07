@@ -6,8 +6,8 @@
           --_art-light-shade: color-mix(in oklch, var(--art-light, #F0F4F8), var(--art-shade-ink, #0C1506) 12%);
           --_art-1-shade: color-mix(in oklch, var(--art-1, #628DA2), var(--art-shade-ink, #0C1506) 15%);
           --_art-2-shade: color-mix(in oklch, var(--art-2, #4E5948), var(--art-shade-ink, #0C1506) 17%);
-          --_art-3-shade: color-mix(in oklch, var(--art-3, #9FB4CF), var(--art-shade-ink, #0C1506) 15%);
-          --_art-4-shade: color-mix(in oklch, var(--art-4, #61859A), var(--art-shade-ink, #0C1506) 18%);
+          --_art-3-shade: color-mix(in oklch, var(--art-3, #B89F72), var(--art-shade-ink, #0C1506) 15%);
+          --_art-4-shade: color-mix(in oklch, var(--art-4, #577A8F), var(--art-shade-ink, #0C1506) 18%);
           --_art-5-shade: color-mix(in oklch, var(--art-5, #1F231E), var(--art-shade-ink, #0C1506) 20%);
         }
       }
@@ -55,78 +55,106 @@
 
   <g class="matt-root">
     <!-- L0: Quiet Alpine Sky -->
-    <rect width="960" height="1280" fill="var(--art-bg, #799DBE)" />
+    <rect width="960" height="1280" fill="var(--art-bg, #90B8DC)" />
 
     <!-- L1-L4: Above-Horizon Landscape (also referenced for lake reflection) -->
     <g id="matt-mountain-group" clip-path="url(#matt-above-horizon)">
-      <!-- L1: Distant flanking snowy saddles -->
-      <path d="M 120,640 L 120,452 L 195,428 L 258,442 L 320,468 L 320,640 Z" fill="var(--art-4, #61859A)" />
-      <path d="M 168,438 L 218,430 L 265,446 L 242,482 L 160,470 Z" fill="var(--art-light, #F0F4F8)" />
-      <path d="M 740,640 L 740,518 L 835,512 L 902,528 L 960,514 L 960,640 Z" fill="var(--art-4, #61859A)" />
-      <path d="M 852,516 L 916,528 L 960,514 L 960,552 L 880,556 Z" fill="var(--art-light, #F0F4F8)" />
+      <!-- L1: Distant flanking snowy saddles (no dead buried coords behind foreground ridge) -->
+      <path d="M 168,640 L 176,472 L 204,458 L 262,472 L 320,492 L 320,640 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 204,458 L 262,472 L 320,492 L 320,568 L 228,542 L 188,480 Z" fill="var(--art-4, #577A8F)" />
+      <path d="M 178,472 L 208,459 L 266,474 L 244,498 L 182,490 Z" fill="var(--art-light, #F0F4F8)" />
+      <path d="M 186,488 L 246,496 L 236,512 L 180,502 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+
+      <path d="M 740,640 L 740,544 L 835,538 L 902,550 L 960,540 L 960,640 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 835,538 L 902,550 L 960,540 L 960,594 L 820,586 Z" fill="var(--art-4, #577A8F)" />
+      <path d="M 852,542 L 916,550 L 960,540 L 960,566 L 882,568 Z" fill="var(--art-light, #F0F4F8)" />
+      <path d="M 880,565 L 960,565 L 960,578 L 872,576 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
 
       <!-- L1: Continuous Base Silhouette of the Matterhorn Massif -->
-      <path d="M 165,640 L 165,465 L 215,442 L 270,434 L 318,374 L 356,324 L 388,252 L 428,196 L 452,152 L 468,138 L 484,158 L 510,204 L 548,250 L 575,274 L 578,288 L 624,338 L 690,390 L 758,444 L 836,498 L 916,536 L 960,548 L 960,640 Z"
-            fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" />
+      <path d="M 165,640 L 165,488 L 215,468 L 270,460 L 318,402 L 356,352 L 388,280 L 428,224 L 452,182 L 468,168 L 484,188 L 510,232 L 548,278 L 575,302 L 578,314 L 624,364 L 690,414 L 758,466 L 836,518 L 916,552 L 960,564 L 960,640 Z"
+            fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
 
       <!-- L2: Lit East Face (right of Hörnli central ridge; light from upper right) -->
-      <path d="M 468,138 L 484,158 L 510,204 L 548,250 L 575,274 L 578,288 L 624,338 L 690,390 L 758,444 L 836,498 L 916,536 L 960,548 L 960,640 L 340,640 L 368,540 L 424,474 L 480,422 L 515,364 L 522,306 L 505,244 L 482,186 Z"
-            fill="var(--art-4, #61859A)" />
+      <path d="M 468,168 L 484,188 L 510,232 L 548,278 L 575,302 L 578,314 L 624,364 L 690,414 L 758,466 L 836,518 L 916,552 L 960,564 L 960,640 L 340,640 L 368,548 L 424,488 L 480,440 L 515,386 L 522,332 L 505,272 L 482,216 Z"
+            fill="var(--art-4, #577A8F)" />
 
-      <!-- L2: Deep North-West Face Shadow Plane -->
-      <path d="M 468,138 L 442,218 L 408,302 L 368,376 L 315,436 L 270,434 L 318,374 L 356,324 L 388,252 L 428,196 L 452,152 Z"
+      <!-- L2: Deep North-West Face Shadow Plane & Rock Strata Ribs -->
+      <path d="M 468,168 L 442,246 L 408,326 L 368,398 L 315,456 L 270,460 L 318,402 L 356,352 L 388,280 L 428,224 L 452,182 Z"
             fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.58" />
+      <path d="M 388,280 L 442,246 L 432,288 L 372,320 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" opacity="0.65" />
+      <path d="M 356,352 L 408,326 L 392,368 L 336,390 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.34" />
 
-      <!-- L3: Sculptural Snow Ledges & Glacier Cirque (lit snow + shaded snow undercuts) -->
+      <!-- L3: Sculptural Snow Ledges, Cornice Under-Shadows & Glacier Cirque -->
       <!-- Summit & upper East shoulder snow couloirs -->
-      <path d="M 470,148 L 482,184 L 474,232 L 456,204 Z" fill="var(--art-light, #F0F4F8)" />
-      <path d="M 488,190 L 526,232 L 568,272 L 554,296 L 516,268 L 494,222 Z" fill="var(--art-light, #F0F4F8)" />
-      <path d="M 554,296 L 576,288 L 622,338 L 584,352 L 546,324 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 470,178 L 482,212 L 474,258 L 456,232 Z" fill="var(--art-light, #F0F4F8)" />
+      <path d="M 456,232 L 474,258 L 466,272 L 448,248 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 488,218 L 526,258 L 568,298 L 554,320 L 516,294 L 494,250 Z" fill="var(--art-light, #F0F4F8)" />
+      <path d="M 494,250 L 516,294 L 554,320 L 538,336 L 502,308 L 486,266 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 554,320 L 576,314 L 622,364 L 584,378 L 546,350 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 604,356 L 656,396 L 686,426 L 644,434 L 594,392 Z" fill="var(--art-light, #F0F4F8)" />
+      <path d="M 594,392 L 644,434 L 630,446 L 582,406 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
 
       <!-- North-west snow strata ledges -->
-      <path d="M 360,326 L 414,296 L 436,312 L 380,356 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
-      <path d="M 318,384 L 378,358 L 398,376 L 332,412 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 360,354 L 414,324 L 436,340 L 380,382 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 318,408 L 378,384 L 398,400 L 332,434 Z" fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
 
       <!-- Sweeping Mid-Mountain Glacier Cirque -->
-      <path d="M 278,452 L 355,416 L 442,386 L 516,392 L 614,432 L 722,482 L 845,532 L 948,556 L 912,576 L 782,554 L 648,518 L 542,490 L 430,494 L 325,512 Z"
+      <path d="M 278,472 L 355,436 L 442,406 L 516,412 L 614,450 L 722,498 L 845,544 L 948,566 L 912,584 L 782,564 L 648,530 L 542,504 L 430,508 L 325,524 Z"
             fill="var(--art-light, #F0F4F8)" />
-      <path d="M 278,452 L 355,416 L 424,392 L 402,438 L 348,464 L 298,472 Z"
+      <path d="M 278,472 L 355,436 L 424,414 L 402,456 L 348,480 L 298,488 Z"
             fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
-      <path d="M 542,490 L 648,518 L 760,550 L 705,574 L 598,548 L 512,520 Z"
+      <path d="M 542,504 L 648,530 L 760,560 L 705,582 L 598,558 L 512,532 Z"
+            fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
+      <path d="M 760,560 L 892,576 L 948,566 L 920,590 L 792,578 Z"
             fill="var(--art-light-shade, var(--_art-light-shade, #D2D6CF))" />
 
-      <!-- L3: Sculptural Rock Outcrops cutting through East face & lower moraine -->
-      <path d="M 442,386 L 515,364 L 546,412 L 474,428 Z" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" />
-      <path d="M 474,428 L 546,412 L 568,448 L 502,456 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.45" />
-      <path d="M 538,442 L 624,474 L 664,516 L 578,498 Z" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" />
-      <path d="M 358,522 L 486,496 L 584,548 L 720,584 L 960,598 L 960,640 L 340,640 Z" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" />
-      <path d="M 510,564 L 650,594 L 840,608 L 960,608 L 960,640 L 490,640 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.52" />
+      <!-- L3: Sculptural Rock Outcrops & Hörnli Ridge Ribs cutting through East face & lower moraine -->
+      <path d="M 468,168 L 484,222 L 512,284 L 522,332 L 502,344 L 492,276 L 474,216 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 442,406 L 515,386 L 546,432 L 474,448 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 474,448 L 546,432 L 568,466 L 502,474 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.45" />
+      <path d="M 538,460 L 624,490 L 664,530 L 578,512 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 624,408 L 708,446 L 758,486 L 674,476 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 674,476 L 758,486 L 794,520 L 710,508 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.38" />
+      <path d="M 358,534 L 486,510 L 584,558 L 720,590 L 960,602 L 960,640 L 340,640 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" />
+      <path d="M 510,572 L 650,598 L 840,612 L 960,612 L 960,640 L 490,640 Z" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.52" />
+      <path d="M 702,588 L 846,600 L 928,612 L 784,614 Z" fill="var(--art-4, #577A8F)" />
 
       <!-- L2-L4: Foreground Left Dark Ridge & Alpine Shoreline (Continuous Base Silhouette) -->
-      <path d="M 0,288 L 78,336 L 158,398 L 238,462 L 318,518 L 400,562 L 492,588 L 620,614 L 760,626 L 960,634 L 960,640 L 0,640 Z"
+      <path d="M 0,328 L 78,370 L 158,424 L 238,480 L 318,528 L 400,568 L 492,592 L 620,616 L 760,626 L 960,634 L 960,640 L 0,640 Z"
             fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" />
 
       <!-- Sunlit rock & moss terraces on the left ridge -->
-      <path d="M 0,322 L 68,364 L 136,422 L 88,452 L 0,404 Z" fill="var(--art-5, #1F231E)" />
-      <path d="M 118,412 L 210,478 L 284,536 L 218,554 L 122,492 Z" fill="var(--art-5, #1F231E)" />
-      <path d="M 0,446 L 106,498 L 194,552 L 132,586 L 0,536 Z" fill="var(--art-3-shade, var(--_art-3-shade, #7E9CAF))" opacity="0.68" />
-      <path d="M 248,532 L 368,574 L 468,600 L 380,624 L 240,592 Z" fill="var(--art-5, #1F231E)" />
+      <path d="M 0,356 L 68,394 L 136,446 L 88,474 L 0,428 Z" fill="var(--art-5, #1F231E)" />
+      <path d="M 24,368 L 96,414 L 62,434 L 0,398 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" opacity="0.45" />
+      <path d="M 118,436 L 210,494 L 284,546 L 218,562 L 122,508 Z" fill="var(--art-5, #1F231E)" />
+      <path d="M 134,448 L 222,502 L 194,526 L 106,474 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" opacity="0.42" />
+      <path d="M 0,466 L 106,512 L 194,560 L 132,590 L 0,546 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" opacity="0.68" />
+      <path d="M 0,502 L 88,538 L 138,572 L 76,588 L 0,562 Z" fill="var(--art-3, #B89F72)" opacity="0.52" />
+      <path d="M 248,542 L 368,580 L 468,604 L 380,626 L 240,596 Z" fill="var(--art-5, #1F231E)" />
 
-      <!-- Warm golden alpine meadow & boulder facets along the shoreline -->
+      <!-- Warm golden alpine meadow & boulder facets along the shoreline (opaque 2-tone planes) -->
       <path d="M 140,582 L 310,602 L 485,612 L 660,622 L 860,632 L 960,635 L 960,640 L 120,640 Z" fill="var(--art-5, #1F231E)" />
-      <path d="M 280,588 L 420,602 L 540,612 L 505,628 L 325,622 Z" fill="var(--art-3, #9FB4CF)" opacity="0.82" />
-      <path d="M 650,614 L 785,622 L 890,630 L 850,640 L 635,638 Z" fill="var(--art-3-shade, var(--_art-3-shade, #7E9CAF))" opacity="0.85" />
-      <!-- Sharp shoreline boulders -->
-      <polygon points="184,564 218,552 246,568 238,592 186,594" fill="var(--art-3, #9FB4CF)" />
+      <path d="M 280,588 L 420,602 L 540,612 L 505,628 L 325,622 Z" fill="var(--art-3, #B89F72)" />
+      <path d="M 325,622 L 505,628 L 494,640 L 308,640 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" />
+      <path d="M 650,614 L 785,622 L 890,630 L 850,640 L 635,638 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" />
+      <path d="M 684,616 L 796,623 L 848,632 L 732,632 Z" fill="var(--art-3, #B89F72)" />
+      <path d="M 0,574 L 186,586 L 264,614 L 180,640 L 0,640 Z" fill="var(--art-5, #1F231E)" />
+      <path d="M 0,604 L 146,612 L 198,634 L 0,638 Z" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" />
+      <!-- Sharp shoreline boulders (2-tone shaded backing + sunlit top/right facet) -->
+      <polygon points="184,564 218,552 246,568 238,592 186,594" fill="var(--art-3, #B89F72)" />
       <polygon points="184,564 212,576 238,592 186,594" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" />
-      <polygon points="564,618 614,612 632,626 574,634" fill="var(--art-3, #9FB4CF)" />
+      <polygon points="416,608 456,602 478,616 468,628 412,626" fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" />
+      <polygon points="434,605 456,602 478,616 452,620" fill="var(--art-3, #B89F72)" />
+      <polygon points="564,618 614,612 632,626 574,634" fill="var(--art-3, #B89F72)" />
+      <polygon points="564,618 594,624 612,630 574,634" fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" />
+      <polygon points="828,624 868,620 886,632 834,638" fill="var(--art-3, #B89F72)" />
     </g>
 
     <!-- L1-L4: Riffelsee Lake & Inverted Reflection (y=640..1280) -->
     <g clip-path="url(#matt-lake-clip)">
       <!-- Base lake water -->
-      <rect x="0" y="640" width="960" height="640" fill="var(--art-4, #61859A)" />
-      <path d="M 0,940 L 960,900 L 960,1280 L 0,1280 Z" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" opacity="0.38" />
+      <rect x="0" y="640" width="960" height="640" fill="var(--art-4, #577A8F)" />
+      <path d="M 0,940 L 960,900 L 960,1280 L 0,1280 Z" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" opacity="0.38" />
 
       <!-- Abstracted inverted reflection wrapped in outer <g mask> -->
       <g mask="url(#matt-reflect-mask)" opacity="0.64">
@@ -140,18 +168,20 @@
       <rect x="420" y="712" width="380" height="2" fill="var(--art-light, #F0F4F8)" opacity="0.22" />
       <rect x="340" y="766" width="460" height="2" fill="var(--art-light, #F0F4F8)" opacity="0.18" />
       <rect x="180" y="886" width="640" height="2" fill="var(--art-light, #F0F4F8)" opacity="0.2" />
-      <rect x="120" y="970" width="720" height="3" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" opacity="0.24" />
+      <rect x="120" y="970" width="720" height="3" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" opacity="0.24" />
       <rect x="200" y="1062" width="580" height="3" fill="var(--art-light, #F0F4F8)" opacity="0.16" />
-      <rect x="60" y="1148" width="840" height="4" fill="var(--art-4-shade, var(--_art-4-shade, #49717C))" opacity="0.28" />
+      <rect x="60" y="1148" width="840" height="4" fill="var(--art-4-shade, var(--_art-4-shade, #406873))" opacity="0.28" />
 
       <!-- Foreground Left Rocky Peninsula jutting into lake (y=664..845) -->
       <path d="M 0,664 L 180,668 L 262,704 L 332,754 L 314,792 L 210,818 L 90,836 L 0,846 Z"
             fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" />
       <path d="M 0,672 L 172,676 L 254,708 L 322,752 L 246,766 L 128,768 L 0,762 Z"
-            fill="var(--art-3, #9FB4CF)" />
+            fill="var(--art-3, #B89F72)" />
       <path d="M 0,718 L 116,712 L 216,728 L 284,752 L 204,772 L 90,782 L 0,778 Z"
-            fill="var(--art-3-shade, var(--_art-3-shade, #7E9CAF))" />
+            fill="var(--art-3-shade, var(--_art-3-shade, #99895E))" />
       <path d="M 18,688 L 138,684 L 182,706 L 84,716 Z" fill="var(--art-5, #1F231E)" />
+      <polygon points="164,718 228,722 252,742 186,748" fill="var(--art-3, #B89F72)" />
+      <polygon points="0,784 120,782 224,766 296,756 264,794 128,816 0,824" fill="var(--art-5, #1F231E)" />
       <!-- Peninsula waterline reflection shadow -->
       <path d="M 0,846 L 90,836 L 210,818 L 314,792 L 292,832 L 160,858 L 0,872 Z"
             fill="var(--art-5-shade, var(--_art-5-shade, #1C2019))" opacity="0.46" />

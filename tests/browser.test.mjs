@@ -287,3 +287,47 @@ test('Wave 2: prep-ref.mjs and render-qa --photo emit guide sheet, overlay PNG, 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('P2-2: export-png handles float viewBox from crop-svg --fit extend and prep-ref --fit extend isolates photo pixels', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-p2-browser-');
+  try {
+    // 1. Float viewBox from crop-svg --fit extend (portrait 960x1280 -> 16:9 extend = width 2275.56)
+    const portraitSrc = path.join(GALLERY_DIR, '03-matterhorn-lake.svg');
+    const extendedSvg = path.join(tmpDir, 'extended.svg');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'crop-svg.mjs'),
+      '--in', portraitSrc, '--out', extendedSvg, '--preset', '16:9', '--fit', 'extend',
+    ], { stdio: 'pipe' });
+    const outPng = path.join(tmpDir, 'extended.png');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'export-png.mjs'),
+      '--in', extendedSvg, '--out', outPng, '--scale', '1',
+    ], { stdio: 'pipe' });
+    assert.equal(fs.existsSync(outPng), true);
+    const pngBuf = fs.readFileSync(outPng);
+    assert.deepEqual({ width: pngBuf.readUInt32BE(16), height: pngBuf.readUInt32BE(20) }, { width: 1280, height: 720 });
+
+    // 2. prep-ref --fit extend on a synthetic monochrome portrait PNG does not get polluted by #e8e4dc hatch
+    const monoSvg = path.join(tmpDir, 'mono.svg');
+    fs.writeFileSync(
+      monoSvg,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" width="600" height="900"><rect width="600" height="450" fill="#202020"/><rect y="450" width="600" height="450" fill="#808080"/></svg>`,
+    );
+    const monoPng = path.join(tmpDir, 'mono.png');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'export-png.mjs'),
+      '--in', monoSvg, '--out', monoPng, '--scale', '1',
+    ], { stdio: 'pipe' });
+    const prepExt = path.join(tmpDir, 'prep-ext');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'prep-ref.mjs'),
+      '--photo', monoPng, '--preset', '16:9', '--fit', 'extend', '--out', prepExt,
+    ], { stdio: 'pipe' });
+    const guide = JSON.parse(fs.readFileSync(path.join(prepExt, 'ref-guide.json'), 'utf8'));
+    // Hatch background #e8e4dc (L~0.92) must NOT appear as dominant cluster in a dark monochrome image
+    assert.ok(guide.clusters[0].oklabL < 0.75, `Expected real photo cluster, not hatch margin; got L=${guide.clusters[0].oklabL}`);
+    assert.match(guide.suggestedPalette['--art-5'], /^#[0-9A-F]{6}$/);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

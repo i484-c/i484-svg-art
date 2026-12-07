@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { I484_UI_PIGMENTS, PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, hexToOklabL, loadPaletteSpec, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
+import { parseViewBox, parseViewBoxArg, stripGrainFromSvg, updateRootSvgAttrs, writeDataUrlPng } from '../skills/i484-svg-art/scripts/lib/svg-utils.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'gallery');
@@ -262,4 +263,149 @@ test('crop-svg.mjs rewrites viewBox cleanly for cover, extend, source, and rect 
   assert.equal(manual.viewBox, '100 200 600 600');
   assert.equal(manual.width, 800);
   assert.equal(manual.height, 800);
+
+  const sourceMode = cropSvg(portrait, { fit: 'source' });
+  assert.equal(sourceMode.viewBox, '0 0 960 1280');
+  assert.equal(sourceMode.width, 960);
+  assert.equal(sourceMode.height, 1280);
+
+  // Re-crop preserves original data-source-viewbox provenance
+  const recropped = cropSvg(covered.svg, { preset: 'ogp', fit: 'cover' });
+  assert.equal(recropped.sourceViewBox, '0 0 960 1280');
+  assert.ok(recropped.svg.includes('data-source-viewbox="0 0 960 1280"'));
+
+  // Baked SVG extends flat HEX background rect on --fit extend
+  const bakedPortrait = portrait.replace('var(--art-bg, #F3EFE7)', '#F3EFE7');
+  const bakedExt = cropSvg(bakedPortrait, { preset: '16:9', fit: 'extend' });
+  assert.match(bakedExt.svg, /width="2275\.56"[^>]*#F3EFE7/);
+
+  // Zero/negative dimensions and out-of-range focus are rejected
+  assert.throws(() => cropSvg(portrait, { viewbox: '0x720', fit: 'extend' }));
+  assert.throws(() => cropSvg(portrait, { focus: [1.5, 0.5] }));
+  assert.throws(() => cropSvg(portrait, { rect: { x: 0, y: 0, width: 0, height: 100 } }));
+});
+
+test('P2-2: svg-utils parseViewBox, parseViewBoxArg, updateRootSvgAttrs, stripGrainFromSvg, writeDataUrlPng', () => {
+  // Ignores leading XML comments and nested <symbol viewBox>, supports single quotes & commas
+  const tricky = `<!-- <svg viewBox="0 0 10 10"> --><svg xmlns="http://www.w3.org/2000/svg" viewBox='10, 20, 1.2e3, 800'><symbol viewBox="0 0 50 50"/></svg>`;
+  const vb = parseViewBox(tricky, null);
+  assert.deepEqual({ x: vb.x, y: vb.y, width: vb.width, height: vb.height }, { x: 10, y: 20, width: 1200, height: 800 });
+
+  // Zero-area viewBox returns null when fallback is null
+  assert.equal(parseViewBox('<svg viewBox="0 0 0 0"></svg>', null), null);
+
+  // parseViewBoxArg rejects 0 dimensions
+  assert.throws(() => parseViewBoxArg('0x720'));
+  assert.throws(() => parseViewBoxArg('0x0'));
+  assert.deepEqual(parseViewBoxArg('1280x960'), { width: 1280, height: 960 });
+
+  // updateRootSvgAttrs skips comments and replaces existing single/double-quoted attrs without duplicates
+  const updated = updateRootSvgAttrs(
+    `<!-- <svg style="bad"> --><svg viewBox='0 0 100 100' style="old"><rect/></svg>`,
+    { style: 'display:block', preserveAspectRatio: 'xMidYMid slice' },
+  );
+  assert.ok(updated.startsWith('<!-- <svg style="bad"> --><svg'));
+  assert.equal((updated.match(/\bstyle=/g) || []).length, 2); // 1 in comment, 1 in root <svg>
+  assert.match(updated, /style="display:block"/);
+
+  // stripGrainFromSvg handles paired </rect> and preserves unrelated filters like wood-grain-tex
+  const withGrainAndWood = `<svg><defs><filter id="my-grain"><feTurbulence/></filter><filter id="wood-grain-tex"><feTurbulence/></filter></defs><rect class="art-grain" filter="url(#my-grain)"></rect><rect filter="url(#wood-grain-tex)"/></svg>`;
+  const stripped = stripGrainFromSvg(withGrainAndWood);
+  assert.doesNotMatch(stripped, /id="my-grain"/);
+  assert.doesNotMatch(stripped, /class="art-grain"/);
+  assert.match(stripped, /id="wood-grain-tex"/);
+
+  // writeDataUrlPng rejects non-PNG prefixes
+  assert.throws(() => writeDataUrlPng('/tmp/should-not-write.png', 'data:image/jpeg;base64,AAAA'));
+});
+
+test('P2-2: palettes mixOklch non-red shift, NaN rejection, brace-balanced @supports, namespaceSvgIds edge cases, prototype safety', () => {
+  // Cool blue-grey x blue-black stays cool (B >= R, never flips red-brown like #2D2427)
+  const coolShade = mixOklch('#2B2C34', '#101118', 0.2);
+  const r = parseInt(coolShade.slice(1, 3), 16);
+  const b = parseInt(coolShade.slice(5, 7), 16);
+  assert.ok(b >= r, `Expected cool blue-grey shade, got ${coolShade}`);
+
+  // NaN ratio throws RangeError
+  assert.throws(() => mixOklch('#2B2C34', '#101118', Number.NaN), RangeError);
+
+  // Brace-balanced @supports removal preserves following .art-grain & @media print rules
+  const multiStyle = `<svg><defs><style>@supports (color: color-mix(in oklch, red, black)) { .a-root { --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), #000 15%); } .b-root { color: red; } } .art-grain { opacity: 0.04; } @media print { .art-grain { display: none; } }</style></defs><g class="a-root"><rect fill="var(--art-1, #E99DB4)"/></g></svg>`;
+  const baked = applyPalette(multiStyle, 'warm-ivory', { bake: true, stripGrain: false });
+  assert.doesNotMatch(baked, /@supports/);
+  assert.match(baked, /\.art-grain\s*\{\s*opacity:\s*0\.04;\s*\}/);
+  assert.match(baked, /@media print\s*\{\s*\.art-grain\s*\{\s*display:\s*none;\s*\}\s*\}/);
+
+  // extractShadeRatios handles 1st-arg % and 3-digit hex
+  const ratios = extractShadeRatios(`/* comment */ --_art-2-shade: color-mix(in oklch, var(--art-2, #DA684E) 80%, #000);`);
+  assert.equal(Number(ratios['--art-2'].toFixed(2)), 0.2);
+
+  // namespaceSvgIds handles $-patterns, quoted url('#id'), multi-class, and rejects digit-leading / reserved ns
+  const specialNs = `<svg><defs><clipPath id="a$&b"/></defs><g class="old-root is-dark" clip-path="url('#a$&b')"><style>.old-root { fill: red; }</style></g></svg>`;
+  const renamed = namespaceSvgIds(specialNs, 'ns2');
+  assert.ok(renamed.includes('id="ns2-a$&b"'));
+  assert.ok(renamed.includes("url('#ns2-a$&b')"));
+  assert.ok(renamed.includes('class="ns2-root is-dark"'));
+  assert.throws(() => namespaceSvgIds(specialNs, '01-hero'));
+  assert.throws(() => namespaceSvgIds(specialNs, 'art'));
+
+  // Prototype-key safety & I484_UI_PIGMENTS catalog presence
+  assert.throws(() => loadPaletteSpec('toString', fs));
+  assert.throws(() => resolveTokens('constructor'));
+  assert.throws(() => getPreset('toString'));
+  assert.equal(Object.keys(I484_UI_PIGMENTS).length, 12);
+
+  // Palette lightness invariants: --art-5 is always darker than --art-bg across all 7 palettes
+  for (const pk of PALETTE_KEYS) {
+    const t = PALETTES[pk].tokens;
+    assert.ok(
+      hexToOklabL(t['--art-5']) < hexToOklabL(t['--art-bg']),
+      `Palette ${pk}: --art-5 (${t['--art-5']}) must be darker than --art-bg (${t['--art-bg']})`,
+    );
+  }
+});
+
+test('P2-2: lint-core catches malformed XML, single-quote XSS, dark stroke var, em stroke-width, mask HEX exemption, and new-art --viewbox/XML escape', () => {
+  // Malformed XML (mismatched tag, "--" in comment, unescaped &)
+  assert.equal(lintSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g></rect></svg>').pass, false);
+  assert.equal(lintSvg('<!-- bad -- comment --><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>').pass, false);
+  assert.equal(lintSvg('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="A & B"></svg>').pass, false);
+
+  // Single-quote XSS, /onload=, CSS external url(), dark stroke var, 2em stroke-width
+  assert.equal(lintSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><use href='javascript:alert(1)'/></svg>`).pass, false);
+  assert.equal(lintSvg(`<svg/onload=alert(1) xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"></svg>`).pass, false);
+  assert.equal(lintSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><style>.x{background:url(https://evil.example/x.png)}</style></svg>`).pass, false);
+  assert.equal(lintSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><line stroke="var(--art-light, #000000)"/></svg>`).pass, false);
+  assert.equal(lintSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><line stroke="none" stroke-width="2em"/></svg>`).pass, false);
+
+  // <mask> white/black HEX is exempt from raw HEX error; opacity > 0.75 triggers warning
+  const maskSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="ok"><defs><style>@supports (color: color-mix(in oklch, red, black)) { .m-root { --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), #000000 15%); } }</style><mask id="m-mask"><rect width="100" height="100" fill="#FFFFFF"/></mask></defs><g class="m-root" mask="url(#m-mask)"><rect width="100" height="100" fill="var(--art-1, #E99DB4)" opacity="0.85"/><rect width="100" height="100" fill="var(--art-1-shade, var(--_art-1-shade, #BC7E90))"/></g></svg>`;
+  const maskRes = lintSvg(maskSvg);
+  assert.equal(maskRes.pass, true, `Unexpected mask lint issues: ${maskRes.issues.join('; ')}`);
+  assert.ok(maskRes.warnings.some((w) => w.includes('structural opacity')));
+
+  // token-contract.md SSOT example HEX check (#BC7E90, not stale #C17F93)
+  const tokenMd = fs.readFileSync(path.join(ROOT, 'skills/i484-svg-art/references/token-contract.md'), 'utf8');
+  assert.ok(tokenMd.includes('#BC7E90'), 'token-contract.md should use OKLCH-accurate #BC7E90');
+  assert.ok(!tokenMd.includes('#C17F93'), 'token-contract.md should not contain stale #C17F93');
+
+  // new-art.mjs --viewbox & XML-escaped --label & digit-leading --ns rejection
+  const tmpDir = fs.mkdtempSync('/tmp/i484-newart-p2-');
+  try {
+    const outSvg = path.join(tmpDir, 'custom.svg');
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'),
+      '--viewbox', '960x1280', '--ns', 'm2', '--label', 'Sun & <Moon>', '--out', outSvg,
+    ]);
+    const src = fs.readFileSync(outSvg, 'utf8');
+    assert.ok(src.includes('viewBox="0 0 960 1280"'));
+    assert.ok(src.includes('aria-label="Sun &amp; &lt;Moon&gt;"'));
+    assert.equal(lintSvg(src, 'custom.svg', { allowCustomViewBox: true }).pass, true);
+    assert.throws(() => execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'),
+      '--ns', '01-bad', '--out', path.join(tmpDir, 'bad.svg'),
+    ], { stdio: 'pipe' }));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

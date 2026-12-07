@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
+import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'gallery');
@@ -236,4 +237,27 @@ test('Phase 6: new-art.mjs generates lint-passing scaffolds for all 4 presets', 
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('crop-svg.mjs rewrites viewBox cleanly for cover, extend, source, and rect modes', () => {
+  const portrait = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1280" width="960" height="1280" role="img" aria-label="portrait"><g class="p-root"><rect width="960" height="1280" fill="var(--art-bg, #F3EFE7)" /><rect class="art-grain" width="960" height="1280" /></g></svg>`;
+
+  const covered = cropSvg(portrait, { preset: '16:9', fit: 'cover', focus: [0.5, 0.3] });
+  assert.equal(covered.width, 1280);
+  assert.equal(covered.height, 720);
+  assert.equal(covered.viewBox, '0 114 960 540');
+  assert.ok(covered.svg.includes('data-source-viewbox="0 0 960 1280"'));
+  assert.ok(covered.svg.includes('data-crop-fit="cover"'));
+
+  const extended = cropSvg(portrait, { preset: '16:9', fit: 'extend', focus: [0.5, 0.5] });
+  assert.equal(extended.width, 1280);
+  assert.equal(extended.height, 720);
+  assert.ok(extended.svg.includes('data-crop-fit="extend"'));
+  // Flat background rect should be expanded to match extended viewBox width (~2275.56)
+  assert.match(extended.svg, /x="-657\.78" y="0" width="2275\.56" height="1280"[^>]*--art-bg/);
+
+  const manual = cropSvg(portrait, { rect: '100,200,600,600', preset: 'square' });
+  assert.equal(manual.viewBox, '100 200 600 600');
+  assert.equal(manual.width, 800);
+  assert.equal(manual.height, 800);
 });

@@ -15,6 +15,7 @@
 | `--art-3` | アクセント 3（マスタード／オーカー系） | `--art-3-shade` |
 | `--art-4` | アクセント 4（スレートブルー／海・ドーム系） | `--art-4-shade` |
 | `--art-5` | アクセント 5（ティール／フォレストグリーン系） | `--art-5-shade` |
+| `--art-shade-ink` | 影色の混色インキ（省略時 `#000000`）。リソグラフや夕方・夜パレットでは有彩色を指定 | — |
 
 ---
 
@@ -33,18 +34,18 @@
 - `<img>` や古いレンダラーでは最内側の `#HEX`（OKLCH 計算値と一致）が描画されます。
 
 ### インライン時の影色自動追従（`<defs><style>` 内）
-`@supports` ブロックでは外部変数 `--art-*-shade` を直接上書きせず、内部変数 `--_art-*-shade` だけを作品固有のルートクラス（例：`.sky-root`）に設定します。
+`@supports` ブロックでは外部変数 `--art-*-shade` を直接上書きせず、内部変数 `--_art-*-shade` だけを作品固有のルートクラス（例：`.sky-root`）に設定します。混色先には `var(--art-shade-ink, #000000)` を使うことで、既定では黒暗化を保ちつつ、色付き影パレット（`risograph` / `twilight` / `midnight` 等）にも対応できます。
 
 ```xml
 <style>
   @supports (color: color-mix(in oklch, red, black)) {
     .sky-root {
-      --_art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), black 12%);
-      --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%);
-      --_art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), black 17%);
-      --_art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), black 15%);
-      --_art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), black 18%);
-      --_art-5-shade: color-mix(in oklch, var(--art-5, #46877B), black 20%);
+      --_art-light-shade: color-mix(in oklch, var(--art-light, #FAF7F2), var(--art-shade-ink, #000000) 12%);
+      --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), var(--art-shade-ink, #000000) 15%);
+      --_art-2-shade: color-mix(in oklch, var(--art-2, #DA684E), var(--art-shade-ink, #000000) 17%);
+      --_art-3-shade: color-mix(in oklch, var(--art-3, #E2AE55), var(--art-shade-ink, #000000) 15%);
+      --_art-4-shade: color-mix(in oklch, var(--art-4, #8EAAB9), var(--art-shade-ink, #000000) 18%);
+      --_art-5-shade: color-mix(in oklch, var(--art-5, #46877B), var(--art-shade-ink, #000000) 20%);
     }
   }
   .art-grain {

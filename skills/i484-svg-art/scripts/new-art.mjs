@@ -40,11 +40,12 @@ function main() {
   const preset = getPreset(opts.preset);
   const tokens = resolveTokens(opts.palette, DEFAULT_SHADE_RATIOS);
 
+  const shadeInk = tokens['--art-shade-ink'] || '#000000';
   const supportsLines = Object.entries(DEFAULT_SHADE_RATIOS)
     .map(([baseKey, ratio]) => {
       const internalVar = baseKey.replace(/^--/, '--_') + '-shade';
       const pct = Math.round(ratio * 100);
-      return `          ${internalVar}: color-mix(in oklch, var(${baseKey}, ${tokens[baseKey]}), black ${pct}%);`;
+      return `          ${internalVar}: color-mix(in oklch, var(${baseKey}, ${tokens[baseKey]}), var(--art-shade-ink, ${shadeInk}) ${pct}%);`;
     })
     .join('\n');
 

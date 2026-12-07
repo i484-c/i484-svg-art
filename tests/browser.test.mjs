@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTE_KEYS, extractShadeRatios, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { STANDARD_PALETTE_KEYS, extractShadeRatios, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { loadPlaywright } from '../skills/i484-svg-art/scripts/lib/playwright-loader.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -64,7 +64,7 @@ test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 b
     for (const f of files) {
       const src = fs.readFileSync(path.join(GALLERY_DIR, f), 'utf8');
       const ratios = extractShadeRatios(src);
-      for (const pk of PALETTE_KEYS) {
+      for (const pk of STANDARD_PALETTE_KEYS) {
         const tokens = resolveTokens(pk, ratios);
         for (const baseKey of ['--art-light', '--art-1', '--art-2', '--art-3', '--art-4', '--art-5']) {
           const shadeKey = `${baseKey}-shade`;
@@ -181,6 +181,91 @@ test('Phase 5: render-qa --context emits real-world hero/OGP/slide context previ
     assert.equal(fs.existsSync(ctxPng), true);
     const dims = readPngDimensions(ctxPng);
     assert.ok(dims.width >= 1500 && dims.height >= 900);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Wave 2: colored --art-shade-ink palettes (risograph, twilight, midnight) match Chromium color-mix within ±1/255', async () => {
+  const chromium = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    for (const pk of ['risograph', 'twilight', 'midnight']) {
+      const tokens = resolveTokens(pk);
+      const ink = tokens['--art-shade-ink'];
+      for (const [baseKey, ratio] of Object.entries({ '--art-light': 0.12, '--art-1': 0.15, '--art-2': 0.17, '--art-3': 0.15, '--art-4': 0.18, '--art-5': 0.2 })) {
+        const expectedHex = tokens[`${baseKey}-shade`];
+        const expectedRgb = [
+          parseInt(expectedHex.slice(1, 3), 16),
+          parseInt(expectedHex.slice(3, 5), 16),
+          parseInt(expectedHex.slice(5, 7), 16),
+        ];
+        const pct = Math.round(ratio * 100);
+        const browserRgb = await page.evaluate(
+          ({ base, inkColor, p }) => {
+            const c = document.createElement('canvas');
+            c.width = 1;
+            c.height = 1;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = `color-mix(in oklch, ${base}, ${inkColor} ${p}%)`;
+            ctx.fillRect(0, 0, 1, 1);
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data.slice(0, 3));
+          },
+          { base: tokens[baseKey], inkColor: ink, p: pct },
+        );
+        const maxDelta = Math.max(
+          Math.abs(browserRgb[0] - expectedRgb[0]),
+          Math.abs(browserRgb[1] - expectedRgb[1]),
+          Math.abs(browserRgb[2] - expectedRgb[2]),
+        );
+        assert.ok(
+          maxDelta <= 1,
+          `${pk} ${baseKey}-shade mismatch: expected ${expectedHex} (${expectedRgb}), browser (${browserRgb}), maxDelta=${maxDelta}`,
+        );
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Wave 2: prep-ref.mjs and render-qa --photo emit guide sheet, overlay PNG, edgeF1, and sliverGapCount', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-w2-ref-');
+  try {
+    // Export 01-skyline-bridge as a synthetic reference PNG so the test has zero external fixtures
+    const srcSvg = path.join(GALLERY_DIR, '01-skyline-bridge.svg');
+    const refPng = path.join(tmpDir, 'ref.png');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'export-png.mjs'), '--in', srcSvg, '--out', refPng, '--scale', '1'],
+      { stdio: 'pipe' },
+    );
+
+    const prepDir = path.join(tmpDir, 'prep');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'prep-ref.mjs'), '--photo', refPng, '--preset', '16:9', '--out', prepDir],
+      { stdio: 'pipe' },
+    );
+    assert.equal(fs.existsSync(path.join(prepDir, 'ref-guide-sheet.png')), true);
+    const guide = JSON.parse(fs.readFileSync(path.join(prepDir, 'ref-guide.json'), 'utf8'));
+    assert.equal(guide.target.viewBox, '0 0 1280 720');
+    assert.equal(guide.clusters.length, 6);
+    assert.equal(typeof guide.horizonY, 'number');
+
+    const qaDir = path.join(tmpDir, 'qa');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', qaDir, '--photo', refPng, '--single', srcSvg],
+      { stdio: 'pipe' },
+    );
+    assert.equal(fs.existsSync(path.join(qaDir, '01-skyline-bridge-overlay.png')), true);
+    const report = JSON.parse(fs.readFileSync(path.join(qaDir, 'qa-report.json'), 'utf8'));
+    assert.equal(report.allPassed, true);
+    assert.equal(report.photoChecks.length, 1);
+    assert.ok(report.photoChecks[0].edgeF1 >= 0.9, `Self-comparison edgeF1 should be high, got ${report.photoChecks[0].edgeF1}`);
+    assert.equal(typeof report.metrics[0].sliverGapCount, 'number');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

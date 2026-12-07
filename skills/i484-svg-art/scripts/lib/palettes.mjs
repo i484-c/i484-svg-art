@@ -19,6 +19,7 @@ const BASE_PALETTES = {
       '--art-3': '#E2AE55',
       '--art-4': '#8EAAB9',
       '--art-5': '#46877B',
+      '--art-shade-ink': '#000000',
     },
   },
   'deep-teal': {
@@ -32,6 +33,7 @@ const BASE_PALETTES = {
       '--art-3': '#E0AE56',
       '--art-4': '#8CAAB9',
       '--art-5': '#2B685E',
+      '--art-shade-ink': '#000000',
     },
   },
   'pale-pink': {
@@ -45,6 +47,7 @@ const BASE_PALETTES = {
       '--art-3': '#E0AC51',
       '--art-4': '#93B0C1',
       '--art-5': '#46887B',
+      '--art-shade-ink': '#000000',
     },
   },
   'slate-blue': {
@@ -58,9 +61,54 @@ const BASE_PALETTES = {
       '--art-3': '#E3B464',
       '--art-4': '#C5D4DF',
       '--art-5': '#488278',
+      '--art-shade-ink': '#000000',
+    },
+  },
+  risograph: {
+    label: 'Risograph (2-Ink)',
+    shortLabel: '2色刷り',
+    base: {
+      '--art-bg': '#F7F3E8',
+      '--art-light': '#FFFDF7',
+      '--art-1': '#F29A8E',
+      '--art-2': '#E65245',
+      '--art-3': '#F0B65B',
+      '--art-4': '#5A7EC2',
+      '--art-5': '#1F4AA8',
+      '--art-shade-ink': '#1B357A',
+    },
+  },
+  twilight: {
+    label: 'Twilight (Dusk)',
+    shortLabel: '夕方',
+    base: {
+      '--art-bg': '#2E233F',
+      '--art-light': '#FBF0E4',
+      '--art-1': '#E891A8',
+      '--art-2': '#E36A52',
+      '--art-3': '#F0B25A',
+      '--art-4': '#7C7AA6',
+      '--art-5': '#453B66',
+      '--art-shade-ink': '#26113D',
+    },
+  },
+  midnight: {
+    label: 'Midnight (Night)',
+    shortLabel: '夜',
+    base: {
+      '--art-bg': '#172236',
+      '--art-light': '#F8F1E1',
+      '--art-1': '#D88CA8',
+      '--art-2': '#D96B52',
+      '--art-3': '#ECC168',
+      '--art-4': '#4D6D91',
+      '--art-5': '#243C57',
+      '--art-shade-ink': '#0A1024',
     },
   },
 };
+
+export const STANDARD_PALETTE_KEYS = ['warm-ivory', 'deep-teal', 'pale-pink', 'slate-blue'];
 
 function srgbToLinear(c) {
   return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -71,11 +119,7 @@ function linearToSrgb(c) {
   return clamped <= 0.0031308 ? 12.92 * clamped : 1.055 * clamped ** (1 / 2.4) - 0.055;
 }
 
-/**
- * Darken a 6-digit hex color in OKLCH space to match CSS `color-mix(in oklch, hex, black ratio)`.
- * Zero external dependencies.
- */
-export function darkenHex(hex, ratio = 0.16) {
+function hexToOklab(hex) {
   const clean = hex.trim().replace(/^#/, '');
   if (!/^[0-9a-fA-F]{6}$/.test(clean)) {
     throw new Error(`Invalid 6-digit hex color: ${hex}`);
@@ -83,39 +127,82 @@ export function darkenHex(hex, ratio = 0.16) {
   const r = srgbToLinear(parseInt(clean.slice(0, 2), 16) / 255);
   const g = srgbToLinear(parseInt(clean.slice(2, 4), 16) / 255);
   const b = srgbToLinear(parseInt(clean.slice(4, 6), 16) / 255);
-
-  // Linear sRGB -> OKLab
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
 
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
-  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const bLab = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+/**
+ * Mix two 6-digit hex colors in OKLCH space (shorter hue arc, matching CSS `color-mix(in oklch, base, ink ratio)`).
+ * Matches Chromium's powerless-hue handling (C < 0.012). Zero external dependencies.
+ */
+export function mixOklch(baseHex, inkHex = '#000000', ratio = 0.16) {
+  const [L1, a1, b1] = hexToOklab(baseHex);
+  const [L2, a2, b2] = hexToOklab(inkHex);
+  const t = Math.max(0, Math.min(1, ratio));
+  const C1 = Math.hypot(a1, b1);
+  const C2 = Math.hypot(a2, b2);
 
-  // Mix toward black (L=0, C=0) in OKLCH; match Chromium's powerless hue (C < 0.012 -> h=0)
-  const k = Math.max(0, Math.min(1, 1 - ratio));
-  const C = Math.hypot(a, bLab);
-  const L2 = L * k;
-  const a2 = (C < 0.012 ? C : a) * k;
-  const b2 = (C < 0.012 ? 0 : bLab) * k;
+  const L = L1 * (1 - t) + L2 * t;
+  const C = C1 * (1 - t) + C2 * t;
 
-  // OKLab -> Linear sRGB
-  const l_ = (L2 + 0.3963377774 * a2 + 0.2158037573 * b2) ** 3;
-  const m_ = (L2 - 0.1055613458 * a2 - 0.0638541728 * b2) ** 3;
-  const s_ = (L2 - 0.0894841775 * a2 - 1.291485548 * b2) ** 3;
+  // Match Chromium Blink's OKLCH powerless-hue threshold (C < 0.02)
+  const p1 = C1 < 0.02;
+  const p2 = C2 < 0.02;
+  let aOut;
+  let bOut;
+  if (p1 && p2) {
+    aOut = C;
+    bOut = 0;
+  } else if (p2) {
+    const h1 = Math.atan2(b1, a1);
+    aOut = C * Math.cos(h1);
+    bOut = C * Math.sin(h1);
+  } else if (p1) {
+    const h2 = Math.atan2(b2, a2);
+    aOut = C * Math.cos(h2);
+    bOut = C * Math.sin(h2);
+  } else {
+    let h1 = (Math.atan2(b1, a1) * 180) / Math.PI;
+    let h2 = (Math.atan2(b2, a2) * 180) / Math.PI;
+    if (h1 < 0) h1 += 360;
+    if (h2 < 0) h2 += 360;
+    let dh = h2 - h1;
+    if (dh > 180) dh -= 360;
+    else if (dh < -180) dh += 360;
+    const hRad = (((h1 + dh * t + 360) % 360) * Math.PI) / 180;
+    aOut = C * Math.cos(hRad);
+    bOut = C * Math.sin(hRad);
+  }
+
+  const l_ = (L + 0.3963377774 * aOut + 0.2158037573 * bOut) ** 3;
+  const m_ = (L - 0.1055613458 * aOut - 0.0638541728 * bOut) ** 3;
+  const s_ = (L - 0.0894841775 * aOut - 1.291485548 * bOut) ** 3;
 
   const rOut = Math.round(linearToSrgb(+4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_) * 255);
   const gOut = Math.round(linearToSrgb(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_) * 255);
-  const bOut = Math.round(linearToSrgb(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_) * 255);
+  const bOutRgb = Math.round(linearToSrgb(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_) * 255);
 
   return (
     '#' +
-    [rOut, gOut, bOut]
+    [rOut, gOut, bOutRgb]
       .map((n) => Math.max(0, Math.min(255, n)).toString(16).padStart(2, '0'))
       .join('')
       .toUpperCase()
   );
+}
+
+/**
+ * Darken a 6-digit hex color in OKLCH space to match CSS `color-mix(in oklch, hex, black ratio)`.
+ * Zero external dependencies.
+ */
+export function darkenHex(hex, ratio = 0.16) {
+  return mixOklch(hex, '#000000', ratio);
 }
 
 /**
@@ -137,11 +224,13 @@ export function hexToOklabL(hex) {
 
 function buildPaletteTokens(base, ratios = DEFAULT_SHADE_RATIOS) {
   const tokens = { ...base };
+  const shadeInk = tokens['--art-shade-ink'] || '#000000';
+  tokens['--art-shade-ink'] = shadeInk;
   for (const [baseKey, defaultRatio] of Object.entries(DEFAULT_SHADE_RATIOS)) {
     const shadeKey = `${baseKey}-shade`;
     if (tokens[baseKey] && !tokens[shadeKey]) {
       const ratio = ratios[baseKey] ?? defaultRatio;
-      tokens[shadeKey] = darkenHex(tokens[baseKey], ratio);
+      tokens[shadeKey] = mixOklch(tokens[baseKey], shadeInk, ratio);
     }
   }
   return tokens;
@@ -166,7 +255,7 @@ export const PALETTE_KEYS = Object.keys(PALETTES);
  */
 export function extractShadeRatios(svgSource) {
   const ratios = { ...DEFAULT_SHADE_RATIOS };
-  for (const m of svgSource.matchAll(/--_?(art-(?:light|[1-5]))-shade\s*:\s*color-mix\([^;]*black\s+([0-9.]+)%\s*\)/g)) {
+  for (const m of svgSource.matchAll(/--_?(art-(?:light|[1-5]))-shade\s*:\s*color-mix\([^;]*(?:black|var\(\s*--art-shade-ink[^)]*\)|#[0-9a-fA-F]{6})\s+([0-9.]+)%\s*\)/g)) {
     const baseKey = `--${m[1]}`;
     const pct = parseFloat(m[2]);
     if (Number.isFinite(pct) && pct >= 0 && pct <= 100) {
@@ -210,12 +299,20 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
     },
   );
 
-  // 2. Single-level var(--art-*, #HEX) (base tokens and legacy shade tokens; excludes nested var(...))
+  // 2. Single-level var(--art-*, #HEX) (base tokens, --art-shade-ink, and legacy shade tokens; excludes nested var(...))
   out = out.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^()]+)\)/g, (match, varName) => {
     const hex = tokens[varName];
     if (!hex) return match;
     return bake ? hex : `var(${varName}, ${hex})`;
   });
+
+  // 2b. When applying a colored-shade-ink palette to an SVG that still uses literal `black P%`, upgrade to `var(--art-shade-ink, #INK) P%`
+  if (!bake && tokens['--art-shade-ink'] && tokens['--art-shade-ink'] !== '#000000') {
+    out = out.replace(
+      /(color-mix\(\s*in\s+oklch\s*,\s*var\([^)]+\)\s*,\s*)black(\s+[0-9.]+%\s*\))/g,
+      `$1var(--art-shade-ink, ${tokens['--art-shade-ink']})$2`,
+    );
+  }
 
   if (bake) {
     out = out.replace(/\s*@supports\s*\([^{]*color-mix[^{]*\)\s*\{[\s\S]*?\}\s*\}/g, '');
@@ -291,17 +388,18 @@ export function namespaceSvgIds(svgSource, prefix) {
 /**
  * Generate the Markdown palette reference table from `PALETTES` (single source of truth).
  */
-export function renderPalettesTable() {
-  const headerCols = PALETTE_KEYS.map((k) => `\`${k}\`（${PALETTES[k].shortLabel}）`);
+export function renderPalettesTable(keys = PALETTE_KEYS) {
+  const headerCols = keys.map((k) => `\`${k}\`（${PALETTES[k].shortLabel}）`);
   const lines = [
     `| トークン | ${headerCols.join(' | ')} |`,
-    `|---|${PALETTE_KEYS.map(() => '---').join('|')}|`,
-    `| \`--art-bg\` | ${PALETTE_KEYS.map((k) => `\`${PALETTES[k].tokens['--art-bg']}\``).join(' | ')} |`,
+    `|---|${keys.map(() => '---').join('|')}|`,
+    `| \`--art-bg\` | ${keys.map((k) => `\`${PALETTES[k].tokens['--art-bg']}\``).join(' | ')} |`,
+    `| \`--art-shade-ink\` | ${keys.map((k) => `\`${PALETTES[k].tokens['--art-shade-ink']}\``).join(' | ')} |`,
   ];
   for (const [baseKey, ratio] of Object.entries(DEFAULT_SHADE_RATIOS)) {
     const pct = Math.round(ratio * 100);
     const shadeKey = `${baseKey}-shade`;
-    const cells = PALETTE_KEYS.map(
+    const cells = keys.map(
       (k) => `\`${PALETTES[k].tokens[baseKey]}\` / \`${PALETTES[k].tokens[shadeKey]}\``,
     );
     lines.push(`| \`${baseKey}\` / \`shade\` (${pct}%) | ${cells.join(' | ')} |`);

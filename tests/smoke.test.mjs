@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { PALETTES, PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
@@ -84,7 +84,9 @@ test('resolveTokens auto-derives shade colors from custom base tokens', () => {
     '--art-1': '#E08090',
   });
   assert.equal(tokens['--art-1-shade'], darkenHex('#E08090', 0.15));
-  assert.equal(PALETTE_KEYS.length, 4);
+  assert.equal(STANDARD_PALETTE_KEYS.length, 4);
+  assert.equal(PALETTE_KEYS.length, 7);
+  assert.equal(resolveTokens('risograph')['--art-2-shade'], mixOklch('#E65245', '#1B357A', 0.17));
 });
 
 test('lintSvg catches v2 hard errors (raw HEX, inverted use mask, generic root class, thick stroke, zero shade)', () => {

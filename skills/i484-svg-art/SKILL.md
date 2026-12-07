@@ -40,18 +40,27 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
    - またはカスタム `viewBox`
 2. スタイルとパレット
    - v1 標準スタイルは `editorial-geo`（[references/styles/editorial-geo.md](references/styles/editorial-geo.md)）
-   - 標準 4 パレット（`warm-ivory` / `deep-teal` / `pale-pink` / `slate-blue`）または呼び出し側の配色トークン（[references/palettes.md](references/palettes.md)）
+   - 標準 4 パレット（`warm-ivory` / `deep-teal` / `pale-pink` / `slate-blue`）、色付き影インキ（`--art-shade-ink`）を使う拡張 3 パレット（`risograph` / `twilight` / `midnight`）、または呼び出し側の配色トークン（[references/palettes.md](references/palettes.md)）
 3. 着地パターンの選定
    - すべての絵に水面反射を入れない。題材に応じて「大地の段丘」「段々建築」「海面への落ち影」「水面リフレクション」から自然な着地を選ぶ。
 
 ### Step 2: 参照画像からの変換（Reference-to-SVG モード）
-元写真・参考画像が与えられた場合は、細部だけを削ぎ落としつつ **元写真の構図・カメラ視点・トリミング（クロップ）を厳守** します。画角を変えたい場合は事前に画像生成 AI 等で別アングルを用意する前提とし、SVG 化フェーズでカメラを後ろへ引いたり正面立面図へ平坦化したりしないでください。
-1. **クロップ厳守と 4 辺境界チェック（Strict Crop Fidelity）**：作画前に元写真の「上端・下端・左端・右端」に何が接しているか（空か、建物の途中か、手前の屋根か）を確認し、そのまま `viewBox` の 4 辺へ写す。
+元写真・参考画像が与えられた場合は、まず `prep-ref.mjs` で座標グリッド・OKLab 減色ポスター・Sobel 輪郭のガイドシートを生成して確認し、**元写真の構図・カメラ視点・トリミング（クロップ）を厳守** して変換します。画角を変えたい場合は事前に画像生成 AI 等で別アングルを用意する前提とし、SVG 化フェーズでカメラを後ろへ引いたり正面立面図へ平坦化したりしないでください。
+
+```bash
+# 元写真の比率のままマスター用ガイドを生成（長辺 1280 に正規化）
+node <skill-dir>/scripts/prep-ref.mjs --photo path/to/ref.jpg --out .ref-guide
+
+# 出力プリセットが決まっている場合（--fit cover | source | extend）
+node <skill-dir>/scripts/prep-ref.mjs --photo path/to/ref.jpg --preset 16:9 --fit cover --out .ref-guide
+```
+
+1. **ガイドシートと 4 辺境界チェック（Strict Crop Fidelity）**：`.ref-guide/ref-guide-sheet.png` と `ref-guide.json`（地平線候補・色面積比・4 辺の切れ方）を確認し、元写真の「上端・下端・左端・右端」に何が接しているかをそのまま `viewBox` の 4 辺へ写す。
    - **写っていないものを描き足さない**：元写真にない水面・運河・地面・建物の足元・乗り物・切れている屋根の先端などを、ランドマークの記憶や連想で補完しない。
    - **画面端の断ち切り（Bleed Crop）をそのまま維持する**：端で切れている要素を枠内に収め直すためにカメラを引かず、`viewBox` の端ぴったりまたは外側へ座標を伸ばして断ち切る。
-   - 元写真と指定プリセットの縦横比が異なる場合（例：縦長写真を 16:9 に変換する場合）は、足りない左右・上下を記憶で引き伸ばして補完せず、元写真の比率に合わせたカスタム `viewBox`（`--custom`）を選ぶか、`object-fit: cover` と同様に主役基準でトリミングする。
+   - **縦横比が異なる場合の分離**：既定では元写真と同じ比率でマスター SVG を描き、出力先（OGP / 16:9 / banner 等）への切り抜きは Step 5 の `crop-svg.mjs` で `viewBox` のみ書き換える（`--fit extend` による平坦な空・地面だけの延長はユーザーが明示した場合のみ許可）。
 2. カメラ視点とパースの固定：ローアングル（煽り）・俯瞰・斜めパース・前景の重なり・左右の重心を元写真どおりに決める。
-3. ノイズの引き算と構造面の作り込み：電線・人物・雑多な小窓・壁の汚れ・細かい葉といったノイズは捨てつつ、主役建築の軒裏・アーチ・柱・段差・前景〜遠景の層・落ち影は輪郭線なしの 2 トーン面でしっかり作り込む（目安：90〜180 shapes。主役を高密度に、空・背景を静かに保つ「密と疎のコントラスト」を意識する。密集した望遠風景で構造が潰れる場合のみ、写っている範囲内の主役 1〜4 点へ引き算して抜けを作る）。
+3. ノイズの引き算と L0〜L4 構造面の作り込み：電線・人物・雑多な小窓・壁の汚れ・細かい葉といったノイズは捨てつつ、`editorial-geo.md` の L0〜L4 段階表に沿って空（L0）と主役（L3〜L4）・前景の「密と疎のコントラスト」を作る（目安：90〜180 shapes）。
 4. 光源方向の統一と 2 トーン分割：右または左のどちらか一方に光源を固定し、すべての立体を「明面＋影面」に分割する（煽り構図では軒裏・下面の影面を大きく見せる）。
 5. トークン再マッピング：元の色数を 5〜6 色のセマンティックトークン（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）へ割り当てる。
 
@@ -77,7 +86,7 @@ node <skill-dir>/scripts/lint-svg.mjs path/to/art.svg
 # 2. Playwright で 4 パレット比較シート・320px サムネ・@media print をレンダリング
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output path/to/art.svg
 
-# 参照写真がある場合は元写真＋1 パレットの 1:1 高速比較（--single）
+# 参照写真がある場合は元写真＋1 パレットの 1:1 比較＋半透明オーバーレイ・差分ヒートマップ（*-overlay.png）
 node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg --single path/to/art.svg
 
 # 実利用プレビュー（Web ヒーロー Desktop/Mobile・OGP・16:9 スライド見出し重ね）
@@ -96,6 +105,12 @@ node <skill-dir>/scripts/render-qa.mjs --out .qa-output --single --context path/
 
 ### Step 5: 配布形態に応じた書き出し
 - インライン `<svg>` / モダン Web：マスター SVG をそのまま使用します（親の `--art-*` 変数に追従し、`<img>` でもフォールバック色で完結します）。
+- 出力先のアスペクト比へ切り抜き（マスター SVG を描き直さず `viewBox` のみ調整）
+
+```bash
+node <skill-dir>/scripts/crop-svg.mjs --in art.svg --out art.ogp.svg --preset ogp --fit cover --focus 0.5,0.4
+```
+
 - デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去）
 
 ```bash

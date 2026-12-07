@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { PALETTES, PALETTE_KEYS, applyPalette, extractShadeRatios, hexToOklabL, resolveTokens } from './lib/palettes.mjs';
+import { PALETTES, STANDARD_PALETTE_KEYS, applyPalette, extractShadeRatios, hexToOklabL, resolveTokens } from './lib/palettes.mjs';
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 import { analyzeCraftAndAdjacency, analyzePhotoMatch } from './lib/qa-vision.mjs';
@@ -13,8 +13,8 @@ function parseArgs(argv) {
     single: false,
     context: false,
     allowCustomViewBox: false,
-    palettes: PALETTE_KEYS,
-    thumbPalettes: PALETTE_KEYS,
+    palettes: STANDARD_PALETTE_KEYS,
+    thumbPalettes: STANDARD_PALETTE_KEYS,
     minNegativeSpace: null,
     safeArea: null,
     maxSafeAreaInk: 0.15,
@@ -31,7 +31,7 @@ function parseArgs(argv) {
     else if (a === '--palettes') opts.palettes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--thumb-palettes') {
       const val = argv[++i];
-      opts.thumbPalettes = val === '2' ? ['warm-ivory', 'deep-teal'] : val === 'all' ? PALETTE_KEYS : val.split(',').map((s) => s.trim());
+      opts.thumbPalettes = val === '2' ? ['warm-ivory', 'deep-teal'] : val === 'all' ? STANDARD_PALETTE_KEYS : val.split(',').map((s) => s.trim());
     } else if (a === '--min-negative-space') opts.minNegativeSpace = Number(argv[++i]);
     else if (a === '--safe-area') opts.safeArea = argv[++i];
     else if (a === '--max-safe-area-ink') opts.maxSafeAreaInk = Number(argv[++i]);

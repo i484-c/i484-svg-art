@@ -7,8 +7,16 @@
 
 export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
   const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
+  const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
+  const targetBg = bgMatch
+    ? [
+        parseInt(bgMatch[1].slice(0, 2), 16),
+        parseInt(bgMatch[1].slice(2, 4), 16),
+        parseInt(bgMatch[1].slice(4, 6), 16),
+      ]
+    : null;
   return page.evaluate(
-    async ({ svgUrl, photoUrl, vbW, vbH }) => {
+    async ({ svgUrl, photoUrl, vbW, vbH, bg }) => {
       const loadImg = (src) =>
         new Promise((resolve, reject) => {
           const im = new Image();
@@ -254,6 +262,134 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
         };
       }
 
+      // 1b. Sky-mask IoU & Missing-Mass Void Detection (catches detached/floating gaps where photo has solid subject but SVG has --art-bg sky)
+      // Photo sky mask: flood-fill from top border pixels similar to top-edge median color
+      const topR = [];
+      const topG = [];
+      const topB = [];
+      for (let x = 0; x < aw; x++) {
+        topR.push(pData[x * 4]);
+        topG.push(pData[x * 4 + 1]);
+        topB.push(pData[x * 4 + 2]);
+      }
+      topR.sort((a, b) => a - b);
+      topG.sort((a, b) => a - b);
+      topB.sort((a, b) => a - b);
+      const skyRefR = topR[Math.floor(aw / 2)];
+      const skyRefG = topG[Math.floor(aw / 2)];
+      const skyRefB = topB[Math.floor(aw / 2)];
+
+      const pSky = new Uint8Array(nPix);
+      const skyQueue = new Int32Array(nPix);
+      let sqHead = 0;
+      let sqTail = 0;
+      const isPhotoSkyPix = (idx) => {
+        const d =
+          Math.abs(pData[idx * 4] - skyRefR) +
+          Math.abs(pData[idx * 4 + 1] - skyRefG) +
+          Math.abs(pData[idx * 4 + 2] - skyRefB);
+        return d <= 165;
+      };
+      for (let x = 0; x < aw; x++) {
+        if (isPhotoSkyPix(x) && pEdge[x] === 0) {
+          pSky[x] = 1;
+          skyQueue[sqTail++] = x;
+        }
+      }
+      while (sqHead < sqTail) {
+        const cur = skyQueue[sqHead++];
+        const cx = cur % aw;
+        const nbs = [cur - 1, cur + 1, cur - aw, cur + aw];
+        for (const nb of nbs) {
+          if (nb < 0 || nb >= nPix || pSky[nb]) continue;
+          const nx = nb % aw;
+          if (Math.abs(nx - cx) > 1) continue;
+          // Glide across smooth sky gradients, stop dead at strong Sobel silhouette edges
+          const stepD =
+            Math.abs(pData[nb * 4] - pData[cur * 4]) +
+            Math.abs(pData[nb * 4 + 1] - pData[cur * 4 + 1]) +
+            Math.abs(pData[nb * 4 + 2] - pData[cur * 4 + 2]);
+          if (pEdge[nb] === 0 && stepD <= 24 && isPhotoSkyPix(nb)) {
+            pSky[nb] = 1;
+            skyQueue[sqTail++] = nb;
+          }
+        }
+      }
+
+      const bgR = bg ? bg[0] : sData[0];
+      const bgG = bg ? bg[1] : sData[1];
+      const bgB = bg ? bg[2] : sData[2];
+      const sSky = new Uint8Array(nPix);
+      let skyInter = 0;
+      let skyUnion = 0;
+      const missingMask = new Uint8Array(nPix);
+      let missingCount = 0;
+      for (let i = 0; i < nPix; i++) {
+        const isSvgBg =
+          Math.abs(sData[i * 4] - bgR) <= 7 &&
+          Math.abs(sData[i * 4 + 1] - bgG) <= 7 &&
+          Math.abs(sData[i * 4 + 2] - bgB) <= 7;
+        if (isSvgBg) sSky[i] = 1;
+        if (pSky[i] && sSky[i]) skyInter++;
+        if (pSky[i] || sSky[i]) skyUnion++;
+        // Missing mass: photo has solid non-sky subject, but SVG left empty background
+        if (!pSky[i] && sSky[i]) {
+          missingMask[i] = 1;
+          missingCount++;
+        }
+      }
+      const skyIoU = skyUnion > 0 ? Number((skyInter / skyUnion).toFixed(3)) : 1;
+      const missingMassRatio = Number((missingCount / nPix).toFixed(3));
+
+      // Find contiguous missing-mass regions (>= 0.4% of canvas area)
+      const mmVis = new Uint8Array(nPix);
+      const mmQ = new Int32Array(nPix);
+      const missingMassRegions = [];
+      const minRegionPx = Math.max(12, Math.round(nPix * 0.004));
+      for (let start = 0; start < nPix; start++) {
+        if (!missingMask[start] || mmVis[start]) continue;
+        let h = 0;
+        let t = 0;
+        mmQ[t++] = start;
+        mmVis[start] = 1;
+        let minX = aw;
+        let maxX = 0;
+        let minY = ah;
+        let maxY = 0;
+        while (h < t) {
+          const cur = mmQ[h++];
+          const cx = cur % aw;
+          const cy = (cur - cx) / aw;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          for (const nb of [cur - 1, cur + 1, cur - aw, cur + aw]) {
+            if (nb < 0 || nb >= nPix || mmVis[nb] || !missingMask[nb]) continue;
+            if (Math.abs((nb % aw) - cx) > 1) continue;
+            mmVis[nb] = 1;
+            mmQ[t++] = nb;
+          }
+        }
+        if (t >= minRegionPx) {
+          const midX = (minX + maxX) / 2;
+          const midY = (minY + maxY) / 2;
+          const cc = Math.min(cols - 1, Math.floor((midX / aw) * cols));
+          const rr = Math.min(rows - 1, Math.floor((midY / ah) * rows));
+          missingMassRegions.push({
+            cell: `${colNames[cc]}${rr + 1}`,
+            areaRatio: Number((t / nPix).toFixed(3)),
+            bbox: {
+              x: Math.round((minX / aw) * vbW),
+              y: Math.round((minY / ah) * vbH),
+              w: Math.round(((maxX - minX + 1) / aw) * vbW),
+              h: Math.round(((maxY - minY + 1) / ah) * vbH),
+            },
+          });
+        }
+      }
+      missingMassRegions.sort((a, b) => b.areaRatio - a.areaRatio);
+
       // 2. Render 2-panel visual overlay sheet (Left: Photo + 48% SVG overlay, Right: Edge Diff Heatmap)
       const panelW = 720;
       const panelH = Math.max(180, Math.round((panelW * vbH) / vbW));
@@ -271,7 +407,7 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
       ctx.fillStyle = '#f2efe8';
       ctx.font = '700 13px system-ui, -apple-system, sans-serif';
       ctx.fillText(
-        `Photo x SVG Overlay QA — edgeF1=${edgeF1}, lumaCorr=${luminanceCorr} (Green=matched, Red=photo edge missing, Cyan=extra SVG edge)`,
+        `Photo x SVG Overlay QA — edgeF1=${edgeF1}, skyIoU=${skyIoU}, missingMass=${missingMassRegions.length} (Yellow box = missing subject mass)`,
         pad,
         19,
       );
@@ -307,6 +443,16 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
           ctx.fillText(`${colNames[c]}${r + 1}`, (panelW / cols) * c + 8, (panelH / rows) * r + 15);
         }
       }
+      // Highlight missing-mass void boxes in bright amber-yellow on left overlay panel
+      ctx.strokeStyle = '#ffcb2e';
+      ctx.lineWidth = 2.5;
+      for (const reg of missingMassRegions.slice(0, 5)) {
+        const rx = (reg.bbox.x / vbW) * panelW;
+        const ry = (reg.bbox.y / vbH) * panelH;
+        const rw = (reg.bbox.w / vbW) * panelW;
+        const rh = (reg.bbox.h / vbH) * panelH;
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
       ctx.restore();
 
       // Right panel: edge diff heatmap
@@ -327,19 +473,32 @@ export async function analyzePhotoMatch(page, svgSource, photoDataUrl, vb) {
         ctx.lineTo(panelW, (panelH / rows) * r);
         ctx.stroke();
       }
+      // Highlight missing-mass void boxes in bright amber-yellow on left overlay panel
+      ctx.strokeStyle = '#ffcb2e';
+      ctx.lineWidth = 2.5;
+      for (const reg of missingMassRegions.slice(0, 5)) {
+        const rx = (reg.bbox.x / vbW) * panelW;
+        const ry = (reg.bbox.y / vbH) * panelH;
+        const rw = (reg.bbox.w / vbW) * panelW;
+        const rh = (reg.bbox.h / vbH) * panelH;
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
       ctx.restore();
 
       return {
         metrics: {
           edgeF1,
+          skyIoU,
           luminanceCorr,
+          missingMassRatio,
+          missingMassRegions: missingMassRegions.slice(0, 5),
           edgeBoundary,
           topDiffHints: diffHints.slice(0, 3),
         },
         overlayPng: sheet.toDataURL('image/png'),
       };
     },
-    { svgUrl: svgDataUrl, photoUrl: photoDataUrl, vbW: vb.width, vbH: vb.height },
+    { svgUrl: svgDataUrl, photoUrl: photoDataUrl, vbW: vb.width, vbH: vb.height, bg: targetBg },
   );
 }
 

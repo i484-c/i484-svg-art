@@ -59,9 +59,9 @@ test('applyPalette updates fallbacks, bakes flat HEX, and strips grain cleanly',
 test('namespaceSvgIds rewrites IDs and .{ns}-root safely without colliding unprefixed hyphenated IDs', () => {
   const sample = fs.readFileSync(path.join(GALLERY_DIR, '02-miyajima-torii.svg'), 'utf8');
   const namespaced = namespaceSvgIds(sample, 'hero2');
-  assert.match(namespaced, /id="hero2-water-clip"/);
-  assert.match(namespaced, /url\(#hero2-water-clip\)/);
-  assert.match(namespaced, /href="#hero2-torii-main"/);
+  assert.match(namespaced, /id="hero2-sea-clip"/);
+  assert.match(namespaced, /url\(#hero2-sea-clip\)/);
+  assert.match(namespaced, /href="#hero2-torii-group"/);
   assert.match(namespaced, /class="hero2-root"/);
   assert.match(namespaced, /\.hero2-root\b/);
   assert.doesNotMatch(namespaced, /\.miya-root\b/);
@@ -177,7 +177,7 @@ test('CLI lint-svg.mjs passes on all gallery SVGs', () => {
   const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).map((f) => path.join(GALLERY_DIR, f));
   const out = execFileSync(process.execPath, [path.join(ROOT, 'skills/i484-svg-art/scripts/lint-svg.mjs'), ...files], { encoding: 'utf8' });
   assert.match(out, /\[PASS\] 01-colosseum\.svg/);
-  assert.match(out, /\[PASS\] 05-sydney-harbour\.svg/);
+  assert.match(out, /\[PASS\] 05-neuschwanstein\.svg/);
 });
 
 test('portable skill folder executes lint-svg and bake-svg outside repository', () => {

@@ -3,12 +3,12 @@
     <style>
       @supports (color: color-mix(in oklch, red, black)) {
         .colo-root {
-          --_art-light-shade: color-mix(in oklch, var(--art-light, #EEF4FE), var(--art-shade-ink, #000D36) 12%);
-          --_art-1-shade: color-mix(in oklch, var(--art-1, #938180), var(--art-shade-ink, #000D36) 15%);
-          --_art-2-shade: color-mix(in oklch, var(--art-2, #C5A483), var(--art-shade-ink, #000D36) 17%);
-          --_art-3-shade: color-mix(in oklch, var(--art-3, #9E8372), var(--art-shade-ink, #000D36) 15%);
-          --_art-4-shade: color-mix(in oklch, var(--art-4, #665A5E), var(--art-shade-ink, #000D36) 18%);
-          --_art-5-shade: color-mix(in oklch, var(--art-5, #232027), var(--art-shade-ink, #000D36) 20%);
+          --_art-light-shade: color-mix(in oklch, var(--art-light, #ECF4FF), var(--art-shade-ink, #000D36) 12%);
+          --_art-1-shade: color-mix(in oklch, var(--art-1, #908284), var(--art-shade-ink, #000D36) 15%);
+          --_art-2-shade: color-mix(in oklch, var(--art-2, #C6A481), var(--art-shade-ink, #000D36) 17%);
+          --_art-3-shade: color-mix(in oklch, var(--art-3, #887574), var(--art-shade-ink, #000D36) 15%);
+          --_art-4-shade: color-mix(in oklch, var(--art-4, #9F8474), var(--art-shade-ink, #000D36) 18%);
+          --_art-5-shade: color-mix(in oklch, var(--art-5, #242026), var(--art-shade-ink, #000D36) 20%);
         }
       }
       .art-grain {
@@ -71,232 +71,232 @@
 
   <g class="colo-root">
     <!-- Quiet sky background -->
-    <rect width="1280" height="720" fill="var(--art-bg, #2B508D)" />
+    <rect width="1280" height="720" fill="var(--art-bg, #214985)" />
 
     <!-- Colosseum continuous base silhouette -->
-    <path d="M 136.0 636.0 L 138.0 456.0 L 142.0 368.0 L 148.0 290.0 L 154.0 212.0 L 215.0 148.0 L 290.0 86.0 L 356.0 44.0 L 382.0 58.0 L 446.0 134.0 L 472.0 134.0 L 502.0 248.0 L 568.0 246.0 L 584.0 292.0 L 606.0 292.0 L 612.0 274.0 L 730.0 272.0 L 830.0 278.0 L 930.0 296.0 L 1025.0 326.0 L 1116.0 370.0 L 1116.0 618.0 L 742.0 642.0 L 480.0 650.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <path d="M 136 636 L 138 456 L 142 368 L 148 290 L 154 212 Q 225 140 315 70 L 315 645 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 136 636 L 138 456 L 142 368 L 148 290 L 154 212 Q 184 180 214 150 L 214 641 Z" fill="var(--art-light, #EEF4FE)" opacity="0.72" />
-    <path d="M 950 301.6 Q 1035 327.7 1116 370.0 L 1116 618 L 950 628 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 1055 340.2 L 1116 370.0 L 1116 618 L 1055 621 Z" fill="var(--art-light, #EEF4FE)" opacity="0.55" />
+    <path d="M 136.0 636.0 L 138.0 456.0 L 142.0 368.0 L 148.0 290.0 L 154.0 212.0 L 215.0 148.0 L 290.0 86.0 L 356.0 44.0 L 382.0 58.0 L 446.0 134.0 L 472.0 134.0 L 502.0 248.0 L 568.0 246.0 L 584.0 292.0 L 606.0 292.0 L 612.0 274.0 L 730.0 272.0 L 830.0 278.0 L 930.0 296.0 L 1025.0 326.0 L 1116.0 370.0 L 1116.0 618.0 L 742.0 642.0 L 480.0 650.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <path d="M 136 636 L 138 456 L 142 368 L 148 290 L 154 212 Q 225 140 315 70 L 315 645 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 136 636 L 138 456 L 142 368 L 148 290 L 154 212 Q 184 180 214 150 L 214 641 Z" fill="var(--art-light, #ECF4FF)" opacity="0.72" />
+    <path d="M 950 301.6 Q 1035 327.7 1116 370.0 L 1116 618 L 950 628 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 1055 340.2 L 1116 370.0 L 1116 618 L 1055 621 Z" fill="var(--art-light, #ECF4FF)" opacity="0.55" />
     <!-- Tier 3 arches -->
     <g clip-path="url(#colo-t3-0)">
-      <rect x="139.4" y="298.7" width="15.2" height="73.6" fill="var(--art-3, #9E8372)" />
-      <rect x="140.4" y="300.7" width="2.7" height="69.6" fill="var(--art-light, #EEF4FE)" />
+      <rect x="139.4" y="298.7" width="15.2" height="73.6" fill="var(--art-3, #887574)" />
+      <rect x="140.4" y="300.7" width="2.7" height="69.6" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-t3-1)">
-      <rect x="158.8" y="284.6" width="19.5" height="77.9" fill="var(--art-3, #9E8372)" />
-      <rect x="159.8" y="286.6" width="3.7" height="73.9" fill="var(--art-light, #EEF4FE)" />
+      <rect x="158.8" y="284.6" width="19.5" height="77.9" fill="var(--art-3, #887574)" />
+      <rect x="159.8" y="286.6" width="3.7" height="73.9" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-t3-2)">
-      <rect x="185.3" y="266.5" width="24.5" height="83.1" fill="var(--art-3, #9E8372)" />
-      <rect x="186.3" y="268.5" width="4.9" height="79.1" fill="var(--art-light, #EEF4FE)" />
+      <rect x="185.3" y="266.5" width="24.5" height="83.1" fill="var(--art-3, #887574)" />
+      <rect x="186.3" y="268.5" width="4.9" height="79.1" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-t3-3)">
-      <rect x="220.0" y="244.9" width="30.0" height="89.0" fill="var(--art-bg, #2B508D)" />
-      <rect x="221.0" y="246.9" width="6.2" height="85.0" fill="var(--art-3, #9E8372)" />
+      <rect x="220.0" y="244.9" width="30.0" height="89.0" fill="var(--art-bg, #214985)" />
+      <rect x="221.0" y="246.9" width="6.2" height="85.0" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t3-4)">
-      <rect x="263.9" y="220.5" width="36.2" height="95.6" fill="var(--art-bg, #2B508D)" />
-      <rect x="264.9" y="222.5" width="7.7" height="91.6" fill="var(--art-3, #9E8372)" />
+      <rect x="263.9" y="220.5" width="36.2" height="95.6" fill="var(--art-bg, #214985)" />
+      <rect x="264.9" y="222.5" width="7.7" height="91.6" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t3-5)">
-      <rect x="317.4" y="195.4" width="41.2" height="101.9" fill="var(--art-bg, #2B508D)" />
-      <rect x="318.4" y="197.4" width="8.9" height="97.9" fill="var(--art-3, #9E8372)" />
+      <rect x="317.4" y="195.4" width="41.2" height="101.9" fill="var(--art-bg, #214985)" />
+      <rect x="318.4" y="197.4" width="8.9" height="97.9" fill="var(--art-3, #887574)" />
     </g>
     <!-- Tier 2 arches -->
     <g clip-path="url(#colo-t2-0)">
-      <rect x="139.2" y="374.6" width="15.5" height="84.4" fill="var(--art-3, #9E8372)" />
-      <rect x="140.2" y="376.6" width="3.0" height="80.4" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="139.2" y="374.6" width="15.5" height="84.4" fill="var(--art-3, #887574)" />
+      <rect x="140.2" y="376.6" width="3.0" height="80.4" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-1)">
-      <rect x="158.5" y="364.4" width="20.0" height="88.5" fill="var(--art-3, #9E8372)" />
-      <rect x="159.5" y="366.4" width="4.2" height="84.5" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="158.5" y="364.4" width="20.0" height="88.5" fill="var(--art-3, #887574)" />
+      <rect x="159.5" y="366.4" width="4.2" height="84.5" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-2)">
-      <rect x="184.9" y="351.5" width="25.1" height="93.5" fill="var(--art-3, #9E8372)" />
-      <rect x="185.9" y="353.5" width="5.5" height="89.5" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="184.9" y="351.5" width="25.1" height="93.5" fill="var(--art-3, #887574)" />
+      <rect x="185.9" y="353.5" width="5.5" height="89.5" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-3)">
-      <rect x="219.6" y="336.1" width="30.9" height="99.4" fill="var(--art-3, #9E8372)" />
-      <rect x="220.6" y="338.1" width="7.0" height="95.4" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="219.6" y="336.1" width="30.9" height="99.4" fill="var(--art-3, #887574)" />
+      <rect x="220.6" y="338.1" width="7.0" height="95.4" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-4)">
-      <rect x="263.4" y="318.9" width="37.3" height="105.6" fill="var(--art-3, #9E8372)" />
-      <rect x="264.4" y="320.9" width="8.7" height="101.6" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="263.4" y="318.9" width="37.3" height="105.6" fill="var(--art-3, #887574)" />
+      <rect x="264.4" y="320.9" width="8.7" height="101.6" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-5)">
-      <rect x="316.8" y="301.4" width="42.4" height="111.6" fill="var(--art-3, #9E8372)" />
-      <rect x="317.8" y="303.4" width="10.0" height="107.6" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="316.8" y="301.4" width="42.4" height="111.6" fill="var(--art-3, #887574)" />
+      <rect x="317.8" y="303.4" width="10.0" height="107.6" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-6)">
-      <rect x="377.9" y="285.8" width="46.2" height="116.5" fill="var(--art-3, #9E8372)" />
-      <rect x="378.9" y="287.8" width="11.0" height="112.5" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="377.9" y="285.8" width="46.2" height="116.5" fill="var(--art-3, #887574)" />
+      <rect x="378.9" y="287.8" width="11.0" height="112.5" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <g clip-path="url(#colo-t2-7)">
-      <rect x="444.6" y="273.7" width="48.8" height="120.1" fill="var(--art-3, #9E8372)" />
-      <rect x="445.6" y="275.7" width="11.6" height="116.1" fill="var(--art-light, #EEF4FE)" opacity="0.82" />
+      <rect x="444.6" y="273.7" width="48.8" height="120.1" fill="var(--art-3, #887574)" />
+      <rect x="445.6" y="275.7" width="11.6" height="116.1" fill="var(--art-light, #ECF4FF)" opacity="0.82" />
     </g>
     <!-- Tier 1 ground arches -->
     <g clip-path="url(#colo-t1-0)">
-      <rect x="139.1" y="471.2" width="15.9" height="170.0" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="139.1" y="471.2" width="15.9" height="58.3" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="139.1" y="471.2" width="15.9" height="170.0" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="139.1" y="471.2" width="15.9" height="58.3" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-t1-1)">
-      <rect x="158.2" y="465.5" width="20.5" height="177.3" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="158.2" y="465.5" width="20.5" height="61.0" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="158.2" y="465.5" width="20.5" height="177.3" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="158.2" y="465.5" width="20.5" height="61.0" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-t1-2)">
-      <rect x="184.6" y="458.3" width="25.8" height="186.5" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="184.6" y="458.3" width="25.8" height="64.3" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="184.6" y="458.3" width="25.8" height="186.5" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="184.6" y="458.3" width="25.8" height="64.3" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-t1-3)">
-      <rect x="219.1" y="449.7" width="31.7" height="197.3" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="219.1" y="449.7" width="31.7" height="68.2" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="219.1" y="449.7" width="31.7" height="197.3" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="219.1" y="449.7" width="31.7" height="68.2" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-t1-4)">
-      <rect x="262.8" y="440.1" width="38.3" height="209.3" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="262.8" y="440.1" width="38.3" height="72.5" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="262.8" y="440.1" width="38.3" height="209.3" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="262.8" y="440.1" width="38.3" height="72.5" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-t1-5)">
-      <rect x="316.2" y="430.5" width="43.6" height="221.1" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="316.2" y="430.5" width="43.6" height="119.3" fill="var(--art-3, #9E8372)" />
+      <rect x="316.2" y="430.5" width="43.6" height="221.1" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="316.2" y="430.5" width="43.6" height="119.3" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t1-6)">
-      <rect x="377.2" y="421.8" width="47.6" height="231.4" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="377.2" y="421.8" width="47.6" height="125.1" fill="var(--art-3, #9E8372)" />
+      <rect x="377.2" y="421.8" width="47.6" height="231.4" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="377.2" y="421.8" width="47.6" height="125.1" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t1-7)">
-      <rect x="443.9" y="415.2" width="50.2" height="238.9" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="443.9" y="415.2" width="50.2" height="129.3" fill="var(--art-3, #9E8372)" />
+      <rect x="443.9" y="415.2" width="50.2" height="238.9" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="443.9" y="415.2" width="50.2" height="129.3" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t1-8)">
-      <rect x="513.9" y="411.2" width="50.2" height="243.0" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="513.9" y="411.2" width="50.2" height="131.6" fill="var(--art-3, #9E8372)" />
+      <rect x="513.9" y="411.2" width="50.2" height="243.0" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="513.9" y="411.2" width="50.2" height="131.6" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t1-9)">
-      <rect x="583.9" y="415.4" width="50.2" height="238.5" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="583.9" y="415.4" width="50.2" height="129.1" fill="var(--art-3, #9E8372)" />
+      <rect x="583.9" y="415.4" width="50.2" height="238.5" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="583.9" y="415.4" width="50.2" height="129.1" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-t1-10)">
-      <rect x="652.5" y="415.2" width="44.9" height="237.5" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="652.5" y="415.2" width="44.9" height="128.5" fill="var(--art-3, #9E8372)" />
+      <rect x="652.5" y="415.2" width="44.9" height="237.5" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="652.5" y="415.2" width="44.9" height="128.5" fill="var(--art-3, #887574)" />
     </g>
     <!-- Recessed center open-sky arches -->
     <g clip-path="url(#colo-in-open-0)">
-      <rect x="603.3" y="295.5" width="41.4" height="92.5" fill="var(--art-bg, #2B508D)" />
-      <rect x="604.3" y="297.5" width="8.2" height="88.5" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="603.3" y="295.5" width="41.4" height="92.5" fill="var(--art-bg, #214985)" />
+      <rect x="604.3" y="297.5" width="8.2" height="88.5" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-in-open-1)">
-      <rect x="659.3" y="295.5" width="41.4" height="92.5" fill="var(--art-bg, #2B508D)" />
-      <rect x="660.3" y="297.5" width="8.2" height="88.5" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="659.3" y="295.5" width="41.4" height="92.5" fill="var(--art-bg, #214985)" />
+      <rect x="660.3" y="297.5" width="8.2" height="88.5" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <!-- Right inner ring arches -->
     <g clip-path="url(#colo-in-m-0)">
-      <rect x="772.0" y="383.5" width="40.0" height="100.6" fill="var(--art-3, #9E8372)" />
-      <rect x="801.0" y="385.5" width="10.1" height="96.6" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="772.0" y="383.5" width="40.0" height="100.6" fill="var(--art-3, #887574)" />
+      <rect x="801.0" y="385.5" width="10.1" height="96.6" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-in-l-0)">
-      <rect x="772.6" y="494.8" width="38.8" height="153.7" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
+      <rect x="772.6" y="494.8" width="38.8" height="153.7" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
     </g>
     <g clip-path="url(#colo-in-m-1)">
-      <rect x="831.2" y="390.8" width="37.6" height="98.1" fill="var(--art-3, #9E8372)" />
-      <rect x="858.4" y="392.8" width="9.4" height="94.1" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="831.2" y="390.8" width="37.6" height="98.1" fill="var(--art-3, #887574)" />
+      <rect x="858.4" y="392.8" width="9.4" height="94.1" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-in-l-1)">
-      <rect x="831.8" y="498.2" width="36.5" height="147.2" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
+      <rect x="831.8" y="498.2" width="36.5" height="147.2" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
     </g>
     <g clip-path="url(#colo-in-m-2)">
-      <rect x="886.2" y="399.9" width="34.6" height="94.7" fill="var(--art-3, #9E8372)" />
-      <rect x="911.1" y="401.9" width="8.6" height="90.7" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
+      <rect x="886.2" y="399.9" width="34.6" height="94.7" fill="var(--art-3, #887574)" />
+      <rect x="911.1" y="401.9" width="8.6" height="90.7" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
     </g>
     <g clip-path="url(#colo-in-l-2)">
-      <rect x="886.7" y="502.6" width="33.6" height="139.4" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-      <rect x="886.7" y="502.6" width="33.6" height="59.1" fill="var(--art-3, #9E8372)" />
+      <rect x="886.7" y="502.6" width="33.6" height="139.4" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+      <rect x="886.7" y="502.6" width="33.6" height="59.1" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-in-m-3)">
-      <rect x="936.2" y="410.3" width="31.6" height="90.5" fill="var(--art-3, #9E8372)" />
-      <rect x="958.9" y="412.3" width="7.7" height="86.5" fill="var(--art-light, #EEF4FE)" />
+      <rect x="936.2" y="410.3" width="31.6" height="90.5" fill="var(--art-3, #887574)" />
+      <rect x="958.9" y="412.3" width="7.7" height="86.5" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-in-l-3)">
-      <rect x="936.7" y="507.6" width="30.7" height="130.9" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="936.7" y="507.6" width="30.7" height="55.3" fill="var(--art-3, #9E8372)" />
+      <rect x="936.7" y="507.6" width="30.7" height="130.9" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="936.7" y="507.6" width="30.7" height="55.3" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-in-m-4)">
-      <rect x="981.4" y="421.5" width="29.2" height="86.0" fill="var(--art-3, #9E8372)" />
-      <rect x="1002.3" y="423.5" width="7.1" height="82.0" fill="var(--art-light, #EEF4FE)" />
+      <rect x="981.4" y="421.5" width="29.2" height="86.0" fill="var(--art-3, #887574)" />
+      <rect x="1002.3" y="423.5" width="7.1" height="82.0" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-in-l-4)">
-      <rect x="981.8" y="512.9" width="28.4" height="121.9" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="981.8" y="512.9" width="28.4" height="51.3" fill="var(--art-3, #9E8372)" />
+      <rect x="981.8" y="512.9" width="28.4" height="121.9" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="981.8" y="512.9" width="28.4" height="51.3" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-in-m-5)">
-      <rect x="1022.4" y="432.9" width="26.2" height="81.2" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="1041.0" y="434.9" width="6.2" height="77.2" fill="var(--art-light, #EEF4FE)" />
+      <rect x="1022.4" y="432.9" width="26.2" height="81.2" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="1041.0" y="434.9" width="6.2" height="77.2" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-in-l-5)">
-      <rect x="1022.8" y="518.3" width="25.5" height="112.9" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="1022.8" y="518.3" width="25.5" height="47.2" fill="var(--art-3, #9E8372)" />
+      <rect x="1022.8" y="518.3" width="25.5" height="112.9" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="1022.8" y="518.3" width="25.5" height="47.2" fill="var(--art-3, #887574)" />
     </g>
     <g clip-path="url(#colo-in-m-6)">
-      <rect x="1058.4" y="443.9" width="23.2" height="76.5" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="1074.8" y="445.9" width="5.4" height="72.5" fill="var(--art-light, #EEF4FE)" />
+      <rect x="1058.4" y="443.9" width="23.2" height="76.5" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="1074.8" y="445.9" width="5.4" height="72.5" fill="var(--art-light, #ECF4FF)" />
     </g>
     <g clip-path="url(#colo-in-l-6)">
-      <rect x="1058.7" y="523.6" width="22.6" height="104.2" fill="var(--art-3-shade, var(--_art-3-shade, #8F6B64))" />
-      <rect x="1058.7" y="523.6" width="22.6" height="43.3" fill="var(--art-3, #9E8372)" />
+      <rect x="1058.7" y="523.6" width="22.6" height="104.2" fill="var(--art-3-shade, var(--_art-3-shade, #7A6167))" />
+      <rect x="1058.7" y="523.6" width="22.6" height="43.3" fill="var(--art-3, #887574)" />
     </g>
-    <rect x="836.0" y="305.5" width="16" height="18" fill="var(--art-bg, #2B508D)" />
-    <rect x="960.0" y="332.6" width="14" height="16" fill="var(--art-bg, #2B508D)" />
+    <rect x="836.0" y="305.5" width="16" height="18" fill="var(--art-bg, #214985)" />
+    <rect x="960.0" y="332.6" width="14" height="16" fill="var(--art-bg, #214985)" />
     <!-- Horizontal cornice bands & shadow lips -->
-    <path d="M 154.0 209.2 Q 268.0 96.8 382.0 26.4 L 382.0 31.3 Q 268.0 101.7 154.0 214.1 Z" fill="var(--art-light, #EEF4FE)" />
-    <path d="M 154.0 214.1 Q 268.0 101.7 382.0 31.3 L 382.0 36.2 Q 268.0 106.6 154.0 219.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <path d="M 148.0 286.4 Q 308.0 186.3 468.0 134.4 L 468.0 140.7 Q 308.0 192.6 148.0 292.7 Z" fill="var(--art-light, #EEF4FE)" />
-    <path d="M 148.0 292.7 Q 308.0 192.6 468.0 140.7 L 468.0 147.0 Q 308.0 198.9 148.0 299.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <path d="M 142.0 364.0 Q 354.0 272.9 566.0 244.5 L 566.0 251.5 Q 354.0 279.9 142.0 371.0 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 142.0 371.0 Q 354.0 279.9 566.0 251.5 L 566.0 258.5 Q 354.0 286.9 142.0 378.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <path d="M 138.0 452.0 Q 356.0 392.2 574.0 378.0 L 574.0 385.0 Q 356.0 399.2 138.0 459.0 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 138.0 459.0 Q 356.0 399.2 574.0 385.0 L 574.0 392.0 Q 356.0 406.2 138.0 466.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <rect x="574" y="381" width="156" height="8" fill="var(--art-2, #C5A483)" />
-    <path d="M 728 272.0 Q 930 290.0 1116 370.0 L 1116 376.0 Q 930 296.0 728 278.0 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 728 370.0 Q 930 392.0 1116 456.0 L 1116 463.0 Q 930 399.0 728 377.0 Z" fill="var(--art-2, #C5A483)" />
-    <path d="M 728 476.0 Q 930 486.0 1116 524.0 L 1116 531.0 Q 930 493.0 728 483.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
+    <path d="M 154.0 209.2 Q 268.0 96.8 382.0 26.4 L 382.0 31.3 Q 268.0 101.7 154.0 214.1 Z" fill="var(--art-light, #ECF4FF)" />
+    <path d="M 154.0 214.1 Q 268.0 101.7 382.0 31.3 L 382.0 36.2 Q 268.0 106.6 154.0 219.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <path d="M 148.0 286.4 Q 308.0 186.3 468.0 134.4 L 468.0 140.7 Q 308.0 192.6 148.0 292.7 Z" fill="var(--art-light, #ECF4FF)" />
+    <path d="M 148.0 292.7 Q 308.0 192.6 468.0 140.7 L 468.0 147.0 Q 308.0 198.9 148.0 299.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <path d="M 142.0 364.0 Q 354.0 272.9 566.0 244.5 L 566.0 251.5 Q 354.0 279.9 142.0 371.0 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 142.0 371.0 Q 354.0 279.9 566.0 251.5 L 566.0 258.5 Q 354.0 286.9 142.0 378.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <path d="M 138.0 452.0 Q 356.0 392.2 574.0 378.0 L 574.0 385.0 Q 356.0 399.2 138.0 459.0 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 138.0 459.0 Q 356.0 399.2 574.0 385.0 L 574.0 392.0 Q 356.0 406.2 138.0 466.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <rect x="574" y="381" width="156" height="8" fill="var(--art-2, #C6A481)" />
+    <path d="M 728 272.0 Q 930 290.0 1116 370.0 L 1116 376.0 Q 930 296.0 728 278.0 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 728 370.0 Q 930 392.0 1116 456.0 L 1116 463.0 Q 930 399.0 728 377.0 Z" fill="var(--art-2, #C6A481)" />
+    <path d="M 728 476.0 Q 930 486.0 1116 524.0 L 1116 531.0 Q 930 493.0 728 483.0 Z" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
     <!-- Engaged vertical pilasters & attic recesses -->
-    <rect x="153.0" y="286.5" width="4.0" height="350.7" fill="var(--art-light, #EEF4FE)" opacity="0.65" />
-    <rect x="178.0" y="269.6" width="4.0" height="369.3" fill="var(--art-light, #EEF4FE)" opacity="0.65" />
-    <rect x="211.0" y="248.7" width="4.0" height="392.3" fill="var(--art-light, #EEF4FE)" opacity="0.65" />
-    <rect x="253.0" y="224.2" width="5.5" height="419.0" fill="var(--art-2, #C5A483)" opacity="0.65" />
-    <rect x="305.0" y="197.4" width="5.5" height="448.2" fill="var(--art-2, #C5A483)" opacity="0.65" />
-    <rect x="365.0" y="279.9" width="5.5" height="367.9" fill="var(--art-2, #C5A483)" opacity="0.65" />
-    <rect x="431.0" y="264.6" width="5.5" height="384.8" fill="var(--art-2, #C5A483)" opacity="0.65" />
-    <rect x="163.5" y="236.6" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-    <rect x="192.5" y="212.5" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-    <rect x="230.0" y="183.5" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-    <rect x="277.0" y="150.9" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
+    <rect x="153.0" y="286.5" width="4.0" height="350.7" fill="var(--art-light, #ECF4FF)" opacity="0.65" />
+    <rect x="178.0" y="269.6" width="4.0" height="369.3" fill="var(--art-light, #ECF4FF)" opacity="0.65" />
+    <rect x="211.0" y="248.7" width="4.0" height="392.3" fill="var(--art-light, #ECF4FF)" opacity="0.65" />
+    <rect x="253.0" y="224.2" width="5.5" height="419.0" fill="var(--art-2, #C6A481)" opacity="0.65" />
+    <rect x="305.0" y="197.4" width="5.5" height="448.2" fill="var(--art-2, #C6A481)" opacity="0.65" />
+    <rect x="365.0" y="279.9" width="5.5" height="367.9" fill="var(--art-2, #C6A481)" opacity="0.65" />
+    <rect x="431.0" y="264.6" width="5.5" height="384.8" fill="var(--art-2, #C6A481)" opacity="0.65" />
+    <rect x="163.5" y="236.6" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+    <rect x="192.5" y="212.5" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+    <rect x="230.0" y="183.5" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+    <rect x="277.0" y="150.9" width="10" height="12" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
     <!-- Diagonal buttress & papal plaque -->
-    <polygon points="562,250 582,250 618,382 574,382" fill="var(--art-2, #C5A483)" />
-    <polygon points="694,442 752,442 752,512 694,512" fill="var(--art-light-shade, var(--_art-light-shade, #CCD5E4))" />
-    <polygon points="712,442 752,442 752,512 712,512" fill="var(--art-light, #EEF4FE)" />
-    <rect x="720" y="452" width="22" height="14" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
+    <polygon points="562,250 582,250 618,382 574,382" fill="var(--art-2, #C6A481)" />
+    <polygon points="694,442 752,442 752,512 694,512" fill="var(--art-light-shade, var(--_art-light-shade, #CBD5E5))" />
+    <polygon points="712,442 752,442 752,512 712,512" fill="var(--art-light, #ECF4FF)" />
+    <rect x="720" y="452" width="22" height="14" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
     <!-- Left & right horizon tree silhouettes -->
-    <polygon points="0,515 24,528 48,495 72,534 102,512 138,548 138,645 0,645" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" />
-    <polygon points="1102,566 1138,554 1175,568 1220,552 1280,564 1280,625 1102,625" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" />
+    <polygon points="0,515 24,528 48,495 72,534 102,512 138,548 138,645 0,645" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" />
+    <polygon points="1102,566 1138,554 1175,568 1220,552 1280,564 1280,625 1102,625" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" />
     <!-- Foreground plaza & grassy slope -->
-    <polygon points="680,636 1280,614 1280,720 680,720" fill="var(--art-4-shade, var(--_art-4-shade, #464F5F))" />
-    <polygon points="750,656 1280,646 1280,695 795,720 715,720" fill="var(--art-4, #665A5E)" opacity="0.45" />
-    <polygon points="0,636 692,648 756,720 0,720" fill="var(--art-5, #232027)" />
-    <polygon points="0,678 460,688 620,720 0,720" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" opacity="0.55" />
-    <polygon points="686,648 700,648 766,720 748,720" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <polygon points="694,648 700,648 766,720 758,720" fill="var(--art-3, #9E8372)" />
-    <polygon points="78,708 164,708 156,716 86,716" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" />
-    <polygon points="86,684 114,668 126,678 124,708 86,708" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <polygon points="114,668 150,670 158,696 146,708 124,708 126,678" fill="var(--art-3, #9E8372)" />
-    <polygon points="398,695 460,695 454,702 404,702" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" />
-    <polygon points="404,680 426,670 434,678 432,695 404,695" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <polygon points="426,670 452,674 456,690 446,695 432,695 434,678" fill="var(--art-3, #9E8372)" />
-    <polygon points="508,692 544,692 540,697 512,697" fill="var(--art-5-shade, var(--_art-5-shade, #171E2C))" />
-    <polygon points="510,680 524,674 528,682 526,692 510,692" fill="var(--art-2-shade, var(--_art-2-shade, #B08171))" />
-    <polygon points="524,674 540,678 542,690 526,692 528,682" fill="var(--art-3, #9E8372)" />
+    <polygon points="680,636 1280,614 1280,720 680,720" fill="var(--art-4-shade, var(--_art-4-shade, #8D6864))" />
+    <polygon points="750,656 1280,646 1280,695 795,720 715,720" fill="var(--art-4, #9F8474)" opacity="0.45" />
+    <polygon points="0,636 692,648 756,720 0,720" fill="var(--art-5, #242026)" />
+    <polygon points="0,678 460,688 620,720 0,720" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" opacity="0.55" />
+    <polygon points="686,648 700,648 766,720 748,720" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <polygon points="694,648 700,648 766,720 758,720" fill="var(--art-3, #887574)" />
+    <polygon points="78,708 164,708 156,716 86,716" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" />
+    <polygon points="86,684 114,668 126,678 124,708 86,708" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <polygon points="114,668 150,670 158,696 146,708 124,708 126,678" fill="var(--art-3, #887574)" />
+    <polygon points="398,695 460,695 454,702 404,702" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" />
+    <polygon points="404,680 426,670 434,678 432,695 404,695" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <polygon points="426,670 452,674 456,690 446,695 432,695 434,678" fill="var(--art-3, #887574)" />
+    <polygon points="508,692 544,692 540,697 512,697" fill="var(--art-5-shade, var(--_art-5-shade, #181F2B))" />
+    <polygon points="510,680 524,674 528,682 526,692 510,692" fill="var(--art-2-shade, var(--_art-2-shade, #B28070))" />
+    <polygon points="524,674 540,678 542,690 526,692 528,682" fill="var(--art-3, #887574)" />
 
     <!-- Subtle paper grain (auto-disabled on @media print) -->
     <rect class="art-grain" width="1280" height="720" filter="url(#colo-grain)" />

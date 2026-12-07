@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Standalone editorial geometric SVG art skill, token contract, and Playwright visual QA toolkit.",
   "scripts": {
-    "lint:gallery": "node skills/i484-svg-art/scripts/lint-svg.mjs gallery/*.svg",
+    "lint:gallery": "node skills/i484-svg-art/scripts/lint-svg.mjs --custom gallery/*.svg",
     "qa:gallery": "node skills/i484-svg-art/scripts/render-qa.mjs --out .qa-output/gallery gallery/*.svg",
     "test": "node --test tests/smoke.test.mjs",
     "test:browser": "node --test tests/browser.test.mjs"

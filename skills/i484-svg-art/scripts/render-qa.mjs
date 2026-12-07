@@ -14,7 +14,7 @@ function parseArgs(argv) {
     allowCustomViewBox: false,
     palettes: PALETTE_KEYS,
     thumbPalettes: PALETTE_KEYS,
-    minNegativeSpace: 0.3,
+    minNegativeSpace: null,
     safeArea: null,
     maxSafeAreaInk: 0.15,
     minContrastL: 0.1,
@@ -168,8 +168,8 @@ function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #ffffff; padding: 12px; }
   .grid { display: grid; grid-template-columns: ${panelW}px ${panelW}px; gap: 12px; }
-  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #eee; }
-  .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #1e1e1c; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .tag {
     position: absolute; left: 12px; top: 12px;
     background: rgba(20, 20, 20, 0.72); color: #fff;
@@ -199,8 +199,8 @@ function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null) 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #ffffff; padding: 12px; }
   .grid { display: grid; grid-template-columns: ${cols}; gap: 12px; }
-  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #eee; }
-  .panel img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .panel { width: ${panelW}px; height: ${panelH}px; overflow: hidden; position: relative; background: #1e1e1c; }
+  .panel img { display: block; width: 100%; height: 100%; object-fit: contain; }
   .tag {
     position: absolute; left: 12px; top: 12px;
     background: rgba(20, 20, 20, 0.72); color: #fff;
@@ -376,6 +376,10 @@ async function verifyParentThemeReactivity(page, svgSource) {
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  if (opts.minNegativeSpace === null) {
+    // Do not penalize tight close-ups / strict crop fidelity when comparing against a reference photo
+    opts.minNegativeSpace = opts.photo ? 0 : 0.3;
+  }
   if (opts.files.length === 0) {
     console.error(
       'Usage: node render-qa.mjs [--out <dir>] [--photo <ref.jpg>] [--single] [--custom] [--palettes p1,p2,p3,p4] [--thumb-palettes all|2] [--min-negative-space 0.3] [--safe-area left|right|top|x,y,w,h] [--max-safe-area-ink 0.15] [--min-contrast-l 0.1] <file.svg...>',
@@ -389,8 +393,9 @@ async function main() {
   let photoDataUrl = null;
   if (opts.photo) {
     const photoPath = path.resolve(opts.photo);
-    const ext = path.extname(photoPath).toLowerCase() === '.png' ? 'image/png' : 'image/jpeg';
-    photoDataUrl = `data:${ext};base64,${fs.readFileSync(photoPath).toString('base64')}`;
+    const extName = path.extname(photoPath).toLowerCase();
+    const mime = extName === '.png' ? 'image/png' : extName === '.webp' ? 'image/webp' : 'image/jpeg';
+    photoDataUrl = `data:${mime};base64,${fs.readFileSync(photoPath).toString('base64')}`;
   }
 
   const entries = opts.files.map((file) => {

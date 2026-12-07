@@ -210,8 +210,8 @@ export function applyPalette(svgSource, paletteOrTokens, { bake = false, stripGr
     },
   );
 
-  // 2. Single-level var(--art-*, #HEX) (base tokens and legacy shade tokens)
-  out = out.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^)]+)\)/g, (match, varName) => {
+  // 2. Single-level var(--art-*, #HEX) (base tokens and legacy shade tokens; excludes nested var(...))
+  out = out.replace(/var\(\s*(--art-[a-z0-9-]+)\s*,\s*([^()]+)\)/g, (match, varName) => {
     const hex = tokens[varName];
     if (!hex) return match;
     return bake ? hex : `var(${varName}, ${hex})`;

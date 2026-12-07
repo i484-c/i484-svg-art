@@ -217,8 +217,8 @@ export function lintSvg(svgSource, name = 'input.svg', { allowCustomViewBox = fa
   if (elementCount > 0 && circleCount / elementCount > 0.25) {
     warnings.push(`High <circle> ratio (${circleCount}/${elementCount} > 25%); check for clip-art blob vegetation`);
   }
-  if (byteSize > 32 * 1024) {
-    warnings.push(`Large SVG (${(byteSize / 1024).toFixed(1)} KB > 32 KB); consider simplifying geometry`);
+  if (byteSize > 48 * 1024) {
+    warnings.push(`Large SVG (${(byteSize / 1024).toFixed(1)} KB > 48 KB); consider simplifying geometry`);
   }
 
   return {

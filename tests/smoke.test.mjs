@@ -130,6 +130,11 @@ test('nested -shade fallback and per-artwork shade ratio extraction work with ap
   assert.doesNotMatch(baked, /var\(--/);
   assert.ok(baked.includes(darkenHex('#DA684E', 0.22)), 'baked SVG should use artwork-specific 22% shade ratio');
 
+  // Non-baked palette switch must preserve nested var(--art-N-shade, var(--_art-N-shade, #HEX)) without dangling "))"
+  const themed = applyPalette(mv, 'deep-teal', { bake: false });
+  assert.ok(themed.includes('var(--art-2-shade, var(--_art-2-shade, #'), 'nested shade var must be preserved when bake=false');
+  assert.doesNotMatch(themed, /var\(--art-[a-z0-9-]+,\s*#[0-9a-fA-F]{6}\)\)/, 'must not leave dangling closing parenthesis');
+
   // Legacy shade pattern triggers lint warning
   const legacy = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><style>@supports (color: color-mix(in oklch, red, black)) { .x-root { --art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%); } }</style></defs><g class="x-root"><rect fill="var(--art-1-shade, #C17F93)"/></g></svg>`;
   const legacyRes = lintSvg(legacy, 'legacy.svg');

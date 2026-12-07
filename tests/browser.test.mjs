@@ -331,3 +331,50 @@ test('P2-2: export-png handles float viewBox from crop-svg --fit extend and prep
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('M1: art-seed-theme.css, art-moods.css, and art-motion.css apply in Chromium and flatten on @media print', async () => {
+  const assetsDir = path.join(ROOT, 'skills/i484-svg-art/assets');
+  const seedCss = fs.readFileSync(path.join(assetsDir, 'art-seed-theme.css'), 'utf8');
+  const moodsCss = fs.readFileSync(path.join(assetsDir, 'art-moods.css'), 'utf8');
+  const motionCss = fs.readFileSync(path.join(assetsDir, 'art-motion.css'), 'utf8');
+
+  const chromium = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    await page.setContent(`<!doctype html><html><head><style>${seedCss}\n${moodsCss}\n${motionCss}</style></head><body>
+      <div id="seedBox" class="art-seed-theme" style="--art-seed:#1D4ED8;--art-bg:#F8F8F6;"></div>
+      <div id="moodBox" data-mood="night" data-focus-group="hero">
+        <svg viewBox="0 0 100 100">
+          <g data-depth="0" data-group="sky"><rect width="100" height="100" fill="var(--art-bg, #FFFFFF)"/></g>
+          <g data-depth="3" data-group="hero" class="is-art-focused"><rect class="art-mood-night-only" width="20" height="20" fill="var(--art-light, #FFFFFF)"/></g>
+          <rect class="art-grain" width="100" height="100"/>
+        </svg>
+      </div>
+    </body></html>`);
+
+    const screenState = await page.evaluate(() => {
+      const seedArt2 = getComputedStyle(document.getElementById('seedBox')).getPropertyValue('--art-2').trim();
+      const nightBg = getComputedStyle(document.getElementById('moodBox')).getPropertyValue('--art-bg').trim();
+      const skyOp = getComputedStyle(document.querySelector('[data-group="sky"]')).opacity;
+      const heroOp = getComputedStyle(document.querySelector('[data-group="hero"]')).opacity;
+      const nightOnlyOp = getComputedStyle(document.querySelector('.art-mood-night-only')).opacity;
+      return { seedArt2, nightBg, skyOp, heroOp, nightOnlyOp };
+    });
+    assert.ok(screenState.seedArt2.length > 0, 'Expected --art-2 computed from --art-seed');
+    assert.equal(screenState.nightBg.toUpperCase(), '#1F304A');
+    assert.equal(screenState.skyOp, '0.25');
+    assert.equal(screenState.heroOp, '1');
+    assert.equal(screenState.nightOnlyOp, '1');
+
+    await page.emulateMedia({ media: 'print' });
+    const printState = await page.evaluate(() => ({
+      skyOp: getComputedStyle(document.querySelector('[data-group="sky"]')).opacity,
+      grainDisp: getComputedStyle(document.querySelector('.art-grain')).display,
+    }));
+    assert.equal(printState.skyOp, '1');
+    assert.equal(printState.grainDisp, 'none');
+  } finally {
+    await browser.close();
+  }
+});

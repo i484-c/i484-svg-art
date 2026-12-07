@@ -1,0 +1,94 @@
+/* i484-svg-art: Depth Layer Parallax, Stagger Reveal, Interactive Hover & Group Focus
+ * Requires semantic data-depth="0..4" and/or data-group="<name>" on SVG <g> layers.
+ * Zero JS dependencies; flattens safely on @media print and prefers-reduced-motion.
+ */
+
+/* 1. Zero-JS Scroll Parallax (.art-parallax) */
+@supports (animation-timeline: scroll()) {
+  .art-parallax [data-depth="1"] { animation: art-p1 linear both; animation-timeline: view(); }
+  .art-parallax [data-depth="2"] { animation: art-p2 linear both; animation-timeline: view(); }
+  .art-parallax [data-depth="3"] { animation: art-p3 linear both; animation-timeline: view(); }
+  .art-parallax [data-depth="4"] { animation: art-p4 linear both; animation-timeline: view(); }
+
+  @keyframes art-p1 { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+  @keyframes art-p2 { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+  @keyframes art-p3 { from { transform: translateY(-22px); } to { transform: translateY(22px); } }
+  @keyframes art-p4 { from { transform: translateY(-32px); } to { transform: translateY(32px); } }
+}
+
+/* 2. Staggered Depth Reveal (.art-reveal) */
+@keyframes art-depth-reveal {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.art-reveal [data-depth] {
+  animation: art-depth-reveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.art-reveal [data-depth="0"] { animation-delay: 0ms; }
+.art-reveal [data-depth="1"] { animation-delay: 80ms; }
+.art-reveal [data-depth="2"] { animation-delay: 160ms; }
+.art-reveal [data-depth="3"] { animation-delay: 240ms; }
+.art-reveal [data-depth="4"] { animation-delay: 320ms; }
+
+/* 3. Subtle Interactive Depth Lift (.art-interactive) */
+.art-interactive [data-depth="3"],
+.art-interactive [data-depth="4"] {
+  transition: transform 300ms ease;
+}
+
+.art-interactive:hover [data-depth="3"],
+.art-interactive:focus-within [data-depth="3"] {
+  transform: translateY(-3px);
+}
+
+.art-interactive:hover [data-depth="4"],
+.art-interactive:focus-within [data-depth="4"] {
+  transform: translateY(-6px);
+}
+
+/* 4. Semantic Group Highlighting ([data-focus-group]) */
+[data-focus-group] [data-group] {
+  transition: opacity 320ms ease, filter 320ms ease;
+}
+
+[data-focus-group]:not([data-focus-group=""]):not([data-focus-group="*"]) [data-group] {
+  opacity: 0.25;
+  filter: saturate(0.2);
+}
+
+/* Note: exact attribute matching via CSS is supported dynamically via custom property or explicit selector;
+   <i484-art> and <ArtSlot> also toggle .is-art-focused on the active [data-group] for arbitrary group names. */
+[data-focus-group]:not([data-focus-group=""]):not([data-focus-group="*"]) [data-group].is-art-focused {
+  opacity: 1;
+  filter: none;
+}
+
+/* 5. Forced Print & Reduced-Motion Reset */
+@media (prefers-reduced-motion: reduce) {
+  .art-parallax [data-depth],
+  .art-reveal [data-depth],
+  .art-interactive [data-depth],
+  [data-focus-group] [data-group] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .art-parallax [data-depth],
+  .art-reveal [data-depth],
+  .art-interactive [data-depth],
+  [data-focus-group] [data-group],
+  [data-focus-group]:not([data-focus-group=""]):not([data-focus-group="*"]) [data-group] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+  }
+  .art-grain {
+    display: none !important;
+  }
+}

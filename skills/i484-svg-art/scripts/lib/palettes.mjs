@@ -244,6 +244,109 @@ export function hexToOklabL(hex) {
   return hexToOklab(hex)[0];
 }
 
+function oklabToLinearSrgb(L, a, b) {
+  const l_ = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m_ = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s_ = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    +4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_,
+    -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_,
+    -0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_,
+  ];
+}
+
+function isInSrgbGamut(rgb) {
+  return rgb[0] >= -1e-4 && rgb[0] <= 1 + 1e-4 && rgb[1] >= -1e-4 && rgb[1] <= 1 + 1e-4 && rgb[2] >= -1e-4 && rgb[2] <= 1 + 1e-4;
+}
+
+/**
+ * Convert OKLCH (L in 0..1, C >= 0, H in degrees) to a 6-digit sRGB HEX color,
+ * clamping chroma via binary search when outside sRGB gamut to preserve L and H.
+ */
+export function oklchToHex(L, C, H) {
+  const Lc = Math.max(0, Math.min(1, L));
+  const hRad = (((H % 360) + 360) % 360) * (Math.PI / 180);
+  const cosH = Math.cos(hRad);
+  const sinH = Math.sin(hRad);
+  let lo = 0;
+  let hi = Math.max(0, C);
+  let rgb = oklabToLinearSrgb(Lc, hi * cosH, hi * sinH);
+  if (!isInSrgbGamut(rgb)) {
+    for (let i = 0; i < 16; i++) {
+      const mid = (lo + hi) * 0.5;
+      const testRgb = oklabToLinearSrgb(Lc, mid * cosH, mid * sinH);
+      if (isInSrgbGamut(testRgb)) {
+        lo = mid;
+        rgb = testRgb;
+      } else {
+        hi = mid;
+      }
+    }
+    rgb = oklabToLinearSrgb(Lc, lo * cosH, lo * sinH);
+  }
+  return (
+    '#' +
+    rgb
+      .map((c) => Math.max(0, Math.min(255, Math.round(linearToSrgb(c) * 255))).toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase()
+  );
+}
+
+const HARMONY_OFFSETS = {
+  editorial: { h1: 32, h3: 305, h4: 155, h5: 175 },
+  analogous: { h1: 24, h3: 336, h4: 48, h5: 180 },
+  triad: { h1: 120, h3: 240, h4: 150, h5: 180 },
+};
+
+/**
+ * Derive a complete editorial 7-token + shade palette from a single brand seed HEX and background HEX.
+ * Enforces lightness separation against `--art-bg` and guarantees `--art-5` is always darker than `--art-bg`.
+ */
+export function derivePaletteFromSeed(seedHex, bgHex = '#F6F4F0', { chromaScale = 1.0, harmony = 'editorial' } = {}) {
+  const [, as, bs] = hexToOklab(seedHex);
+  const [bgL] = hexToOklab(bgHex);
+  const offsets = Object.hasOwn(HARMONY_OFFSETS, harmony) ? HARMONY_OFFSETS[harmony] : HARMONY_OFFSETS.editorial;
+
+  const Cs = Math.hypot(as, bs);
+  const Hs = Cs < 1e-4 ? 220 : ((Math.atan2(bs, as) * 180) / Math.PI + 360) % 360;
+  const Cbase = Cs < 0.02 ? 0.03 : Math.max(0.06, Math.min(0.17, Cs * chromaScale));
+  const isDark = bgL < 0.55;
+
+  let base;
+  if (!isDark) {
+    const l1 = Math.min(0.75, bgL - 0.14);
+    const l3 = Math.min(0.79, bgL - 0.14);
+    const l4 = Math.min(0.68, bgL - 0.16);
+    const l5 = Math.max(0.24, Math.min(0.46, bgL - 0.35));
+    base = {
+      '--art-bg': bgHex.trim().toUpperCase(),
+      '--art-light': oklchToHex(0.975, Math.min(0.012, Cbase * 0.1), Hs),
+      '--art-1': oklchToHex(l1, Cbase * 0.72, (Hs + offsets.h1) % 360),
+      '--art-2': oklchToHex(Math.min(0.61, bgL - 0.2), Cbase * 1.0, Hs),
+      '--art-3': oklchToHex(l3, Cbase * 0.85, (Hs + offsets.h3) % 360),
+      '--art-4': oklchToHex(l4, Cbase * 0.45, (Hs + offsets.h4) % 360),
+      '--art-5': oklchToHex(l5, Cbase * 0.55, (Hs + offsets.h5) % 360),
+      '--art-shade-ink': oklchToHex(0.1, Math.min(0.04, Cbase * 0.3), (Hs + 180) % 360),
+    };
+  } else {
+    const l4 = Math.max(0.56, bgL + 0.14);
+    const l5 = Math.max(0.07, bgL - 0.11);
+    base = {
+      '--art-bg': bgHex.trim().toUpperCase(),
+      '--art-light': oklchToHex(0.92, Math.min(0.015, Cbase * 0.12), Hs),
+      '--art-1': oklchToHex(Math.max(0.7, bgL + 0.2), Cbase * 0.78, (Hs + offsets.h1) % 360),
+      '--art-2': oklchToHex(Math.max(0.72, bgL + 0.22), Cbase * 1.0, Hs),
+      '--art-3': oklchToHex(Math.max(0.81, bgL + 0.28), Cbase * 0.88, (Hs + offsets.h3) % 360),
+      '--art-4': oklchToHex(l4, Cbase * 0.5, (Hs + offsets.h4) % 360),
+      '--art-5': oklchToHex(l5, Cbase * 0.45, (Hs + offsets.h5) % 360),
+      '--art-shade-ink': oklchToHex(0.06, Math.min(0.03, Cbase * 0.25), (Hs + 180) % 360),
+    };
+  }
+
+  return buildPaletteTokens(base, DEFAULT_SHADE_RATIOS);
+}
+
 function validateTokenMap(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) {
     throw new Error('Palette token map must be a plain object');

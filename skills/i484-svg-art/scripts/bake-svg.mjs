@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { applyPalette, loadPaletteSpec, namespaceSvgIds, PALETTE_KEYS } from './lib/palettes.mjs';
+import { applyPalette, derivePaletteFromSeed, loadPaletteSpec, namespaceSvgIds, PALETTE_KEYS } from './lib/palettes.mjs';
 
 function parseArgs(argv) {
   const opts = {
     inFile: null,
     outFile: null,
     palette: 'warm-ivory',
+    seed: null,
+    bg: '#F6F4F0',
     bake: false,
     stripGrain: false,
     ns: null,
@@ -21,6 +23,8 @@ function parseArgs(argv) {
     if (a === '--in' || a === '-i') opts.inFile = nextVal();
     else if (a === '--out' || a === '-o') opts.outFile = nextVal();
     else if (a === '--palette' || a === '-p') opts.palette = nextVal();
+    else if (a === '--seed') opts.seed = nextVal();
+    else if (a === '--bg') opts.bg = nextVal();
     else if (a === '--ns') opts.ns = nextVal();
     else if (a === '--bake') opts.bake = true;
     else if (a === '--no-bake') opts.bake = false;
@@ -46,7 +50,9 @@ if (!opts.inFile || !opts.outFile) {
 }
 
 let svg = fs.readFileSync(path.resolve(opts.inFile), 'utf8');
-const paletteSpec = loadPaletteSpec(opts.palette, fs);
+const paletteSpec = opts.seed
+  ? derivePaletteFromSeed(opts.seed, opts.bg)
+  : loadPaletteSpec(opts.palette, fs);
 svg = applyPalette(svg, paletteSpec, { bake: opts.bake, stripGrain: opts.stripGrain });
 if (opts.ns) {
   svg = namespaceSvgIds(svg, opts.ns);
@@ -55,4 +61,4 @@ if (opts.ns) {
 const outPath = path.resolve(opts.outFile);
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, svg, 'utf8');
-console.log(`Wrote ${outPath} (palette=${opts.palette}, bake=${opts.bake}, stripGrain=${opts.stripGrain}${opts.ns ? `, ns=${opts.ns}` : ''})`);
+console.log(`Wrote ${outPath} (palette=${opts.seed ? `seed:${opts.seed}` : opts.palette}, bake=${opts.bake}, stripGrain=${opts.stripGrain}${opts.ns ? `, ns=${opts.ns}` : ''})`);

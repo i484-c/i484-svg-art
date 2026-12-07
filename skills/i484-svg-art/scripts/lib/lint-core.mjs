@@ -542,6 +542,14 @@ export function lintSvg(svgSource, name = 'input.svg', { allowCustomViewBox = fa
     warnings.push(`Found ${highOpacityCount} element(s) with structural opacity in (0.75, 1.0); prefer opaque 2-tone fill planes`);
   }
 
+  // 9b. Semantic data-depth contract check (must be integer 0..4 when present)
+  for (const dm of code.matchAll(/\bdata-depth\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const val = (dm[1] ?? dm[2]).trim();
+    if (!/^[0-4]$/.test(val)) {
+      warnings.push(`Invalid data-depth="${val}" (expected integer 0..4)`);
+    }
+  }
+
   // 10. Craft & size warnings
   const byteSize = Buffer.byteLength(svgSource, 'utf8');
   const shapeMatches = code.match(/<(rect|polygon|path|circle|ellipse|line|use)\b/g) || [];

@@ -1,0 +1,109 @@
+/* i484-svg-art: Multi-State Mood Switching (data-mood="morning|day|dusk|night" & .art-mood-auto)
+ * Zero dependencies. Flattens cleanly on @media print and prefers-reduced-motion.
+ */
+
+[data-mood="morning"] {
+  --art-bg: #FBDCE9;
+  --art-light: #FCF7F2;
+  --art-1: #F0A4B8;
+  --art-2: #DC6A4F;
+  --art-3: #E0AC51;
+  --art-4: #93B0C1;
+  --art-5: #46887B;
+  --art-shade-ink: #000000;
+}
+
+[data-mood="day"],
+.art-mood-auto {
+  --art-bg: #F2ECE6;
+  --art-light: #FAF7F2;
+  --art-1: #E99DB4;
+  --art-2: #DA684E;
+  --art-3: #E2AE55;
+  --art-4: #8EAAB9;
+  --art-5: #46877B;
+  --art-shade-ink: #000000;
+}
+
+[data-mood="dusk"] {
+  --art-bg: #352A4B;
+  --art-light: #FBF0E4;
+  --art-1: #E891A8;
+  --art-2: #E36A52;
+  --art-3: #F0B25A;
+  --art-4: #8583B0;
+  --art-5: #1D1530;
+  --art-shade-ink: #080212;
+}
+
+[data-mood="night"] {
+  --art-bg: #1F304A;
+  --art-light: #F8F1E1;
+  --art-1: #D88CA8;
+  --art-2: #D96B52;
+  --art-3: #ECC168;
+  --art-4: #5B7EA3;
+  --art-5: #0F1A2C;
+  --art-shade-ink: #02050C;
+}
+
+@media (prefers-color-scheme: dark) {
+  .art-mood-auto:not([data-mood]) {
+    --art-bg: #1F304A;
+    --art-light: #F8F1E1;
+    --art-1: #D88CA8;
+    --art-2: #D96B52;
+    --art-3: #ECC168;
+    --art-4: #5B7EA3;
+    --art-5: #0F1A2C;
+    --art-shade-ink: #02050C;
+  }
+}
+
+[data-mood] :is(path, rect, polygon, circle, ellipse, line),
+.art-mood-auto :is(path, rect, polygon, circle, ellipse, line) {
+  transition: fill 500ms cubic-bezier(0.22, 1, 0.36, 1), opacity 500ms ease;
+}
+
+.art-mood-night-only {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-mood="night"] .art-mood-night-only {
+  opacity: 1;
+}
+
+.art-mood-day-only {
+  opacity: 1;
+}
+
+[data-mood="night"] .art-mood-day-only {
+  opacity: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .art-mood-auto:not([data-mood]) .art-mood-night-only {
+    opacity: 1;
+  }
+  .art-mood-auto:not([data-mood]) .art-mood-day-only {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-mood] :is(path, rect, polygon, circle, ellipse, line),
+  .art-mood-auto :is(path, rect, polygon, circle, ellipse, line) {
+    transition: none !important;
+  }
+}
+
+@media print {
+  [data-mood] :is(path, rect, polygon, circle, ellipse, line),
+  .art-mood-auto :is(path, rect, polygon, circle, ellipse, line) {
+    transition: none !important;
+  }
+  .art-grain {
+    display: none !important;
+  }
+}

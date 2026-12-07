@@ -15,6 +15,7 @@ function parseArgs(argv) {
     ns: null,
     outFile: null,
     palette: null,
+    moods: false,
     label: 'Editorial geometric SVG artwork',
   };
   for (let i = 0; i < argv.length; i++) {
@@ -29,6 +30,7 @@ function parseArgs(argv) {
     else if (a === '--ns') opts.ns = nextVal();
     else if (a === '--out' || a === '-o') opts.outFile = nextVal();
     else if (a === '--palette' || a === '-p') opts.palette = nextVal();
+    else if (a === '--moods') opts.moods = true;
     else if (a === '--label') opts.label = nextVal();
     else if (a.startsWith('-')) throw new Error(`Unknown flag "${a}"`);
   }
@@ -110,6 +112,17 @@ function main() {
   const blockH = Math.round(height * 0.28);
   const blockY = groundY - blockH;
 
+  const moodCss = opts.moods
+    ? `
+      .art-mood-night-only { opacity: 0; pointer-events: none; }
+      [data-mood="night"] .art-mood-night-only { opacity: 1; }
+      .art-mood-day-only { opacity: 1; }
+      [data-mood="night"] .art-mood-day-only { opacity: 0; }`
+    : '';
+  const moodNightEl = opts.moods
+    ? `\n      <circle class="art-mood-night-only" cx="${Math.round(width * 0.82)}" cy="${Math.round(height * 0.18)}" r="${Math.max(12, Math.round(height * 0.035))}" fill="var(--art-light, ${tokens['--art-light']})" />`
+    : '';
+
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${width}" height="${height}" role="img" aria-label="${escapeHtmlAttr(opts.label)}">
   <defs>
     <style>
@@ -117,7 +130,7 @@ function main() {
         .${ns}-root {
 ${supportsLines}
         }
-      }
+      }${moodCss}
       .art-grain {
         opacity: 0.045;
         mix-blend-mode: multiply;
@@ -135,17 +148,29 @@ ${supportsLines}
   </defs>
 
   <g class="${ns}-root">
-    <!-- 1. Canvas background -->
-    <rect width="${width}" height="${height}" fill="var(--art-bg, ${tokens['--art-bg']})" />
+    <!-- Depth 0: Sky / Canvas background -->
+    <g data-depth="0">
+      <rect width="${width}" height="${height}" fill="var(--art-bg, ${tokens['--art-bg']})" />${moodNightEl}
+    </g>
 
-    <!-- 2. Replace placeholder 2-tone geometry with your artwork -->
-    <g>
-      <rect x="${cx - blockW}" y="${blockY}" width="${Math.round(blockW * 0.45)}" height="${blockH}" fill="var(--art-1-shade, var(--_art-1-shade, ${tokens['--art-1-shade']}))" />
+    <!-- Depth 1: Distant silhouettes -->
+    <g data-depth="1" />
+
+    <!-- Depth 2: Midground structures -->
+    <g data-depth="2" />
+
+    <!-- Depth 3: Primary focal subject (replace placeholder 2-tone geometry) -->
+    <g data-depth="3" data-group="subject">
+      <rect x="${cx - blockW}" y="${blockY}" width="${blockW}" height="${blockH}" fill="var(--art-1-shade, var(--_art-1-shade, ${tokens['--art-1-shade']}))" />
       <rect x="${cx - blockW + Math.round(blockW * 0.45)}" y="${blockY}" width="${blockW - Math.round(blockW * 0.45)}" height="${blockH}" fill="var(--art-1, ${tokens['--art-1']})" />
+    </g>
+
+    <!-- Depth 4: Foreground ground / landing / reflection -->
+    <g data-depth="4" data-group="ground">
       <rect x="0" y="${groundY}" width="${width}" height="${groundH}" fill="var(--art-5, ${tokens['--art-5']})" />
     </g>
 
-    <!-- 3. Opt-in subtle paper grain (auto-disabled on @media print) -->
+    <!-- Opt-in subtle paper grain (auto-disabled on @media print) -->
     <rect class="art-grain" width="${width}" height="${height}" filter="url(#${ns}-grain)" />
   </g>
 </svg>

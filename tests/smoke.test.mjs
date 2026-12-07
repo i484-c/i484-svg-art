@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { I484_UI_PIGMENTS, PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, extractShadeRatios, hexToOklabL, loadPaletteSpec, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { I484_UI_PIGMENTS, PALETTES, PALETTE_KEYS, STANDARD_PALETTE_KEYS, applyPalette, darkenHex, derivePaletteFromSeed, extractShadeRatios, hexToOklabL, loadPaletteSpec, mixOklch, namespaceSvgIds, renderPalettesTable, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
 import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.mjs';
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
@@ -405,6 +405,59 @@ test('P2-2: lint-core catches malformed XML, single-quote XSS, dark stroke var, 
       path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'),
       '--ns', '01-bad', '--out', path.join(tmpDir, 'bad.svg'),
     ], { stdio: 'pipe' }));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('M1: derivePaletteFromSeed enforces lightness separation and --art-5 darkest invariant, new-art --moods & data-depth lint', () => {
+  // 1. Light background seed
+  const lightPal = derivePaletteFromSeed('#1D4ED8', '#F6F4F0');
+  const bgLLight = hexToOklabL(lightPal['--art-bg']);
+  for (const tok of ['--art-1', '--art-2', '--art-3', '--art-4', '--art-5']) {
+    assert.ok(Math.abs(hexToOklabL(lightPal[tok]) - bgLLight) >= 0.12, `Light seed ${tok} contrast too low`);
+  }
+  assert.ok(hexToOklabL(lightPal['--art-5']) < bgLLight, 'Light seed --art-5 must be darker than --art-bg');
+
+  // 2. Dark background seed
+  const darkPal = derivePaletteFromSeed('#E06B50', '#141418');
+  const bgLDark = hexToOklabL(darkPal['--art-bg']);
+  for (const tok of ['--art-1', '--art-2', '--art-3', '--art-4']) {
+    assert.ok(Math.abs(hexToOklabL(darkPal[tok]) - bgLDark) >= 0.12, `Dark seed ${tok} contrast too low`);
+  }
+  assert.ok(hexToOklabL(darkPal['--art-5']) < bgLDark, 'Dark seed --art-5 must be darker than --art-bg');
+
+  // 3. Achromatic seed fallback & invalid hex throws
+  const monoPal = derivePaletteFromSeed('#808080', '#F6F4F0');
+  assert.match(monoPal['--art-2'], /^#[0-9A-F]{6}$/);
+  assert.throws(() => derivePaletteFromSeed('not-a-hex'));
+
+  // 4. lint-core data-depth validation
+  const badDepth = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="d"><g data-depth="9"><rect width="10" height="10" fill="#123456"/></g></svg>`;
+  assert.ok(lintSvg(badDepth).warnings.some((w) => w.includes('data-depth="9"')));
+
+  // 5. new-art.mjs --moods emits data-depth="0..4" and .art-mood-night-only, and bake-svg --seed works
+  const tmpDir = fs.mkdtempSync('/tmp/i484-m1-');
+  try {
+    const moodSvg = path.join(tmpDir, 'mood.svg');
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'),
+      '--preset', '16:9', '--ns', 'm1', '--moods', '--out', moodSvg,
+    ]);
+    const src = fs.readFileSync(moodSvg, 'utf8');
+    for (let d = 0; d <= 4; d++) assert.ok(src.includes(`data-depth="${d}"`));
+    assert.ok(src.includes('art-mood-night-only'));
+    const res = lintSvg(src, 'mood.svg');
+    assert.equal(res.pass, true);
+    assert.equal(res.warnings.length, 0, `Unexpected warnings: ${res.warnings.join('; ')}`);
+
+    const seededOut = path.join(tmpDir, 'seeded.svg');
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/bake-svg.mjs'),
+      '--in', moodSvg, '--out', seededOut, '--seed', '#1D4ED8', '--bg', '#141418',
+    ]);
+    const seededSrc = fs.readFileSync(seededOut, 'utf8');
+    assert.ok(seededSrc.includes('#141418'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

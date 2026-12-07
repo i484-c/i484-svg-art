@@ -1,0 +1,28 @@
+/* i484-svg-art: 1-Seed Automatic Editorial Palette (CSS Relative Color, Zero Dependencies)
+ * Usage:
+ *   <div class="art-seed-theme" style="--art-seed: #1D4ED8; --art-bg: #F8F8F6;">...</div>
+ *   <div class="art-seed-theme" data-theme="dark" style="--art-seed: #3B82F6; --art-bg: #141413;">...</div>
+ */
+
+@supports (color: oklch(from red l c h)) {
+  .art-seed-theme {
+    --art-light: oklch(from var(--art-seed, #DA684E) 0.975 0.01 h);
+    --art-1: oklch(from var(--art-seed, #DA684E) 0.75 calc(clamp(0.06, c, 0.17) * 0.72) calc(h + 32));
+    --art-2: oklch(from var(--art-seed, #DA684E) 0.61 clamp(0.06, c, 0.17) h);
+    --art-3: oklch(from var(--art-seed, #DA684E) 0.79 calc(clamp(0.06, c, 0.17) * 0.85) calc(h - 55));
+    --art-4: oklch(from var(--art-seed, #DA684E) 0.68 calc(clamp(0.06, c, 0.17) * 0.45) calc(h + 155));
+    --art-5: oklch(from var(--art-seed, #DA684E) 0.44 calc(clamp(0.06, c, 0.17) * 0.55) calc(h + 175));
+    --art-shade-ink: oklch(from var(--art-seed, #DA684E) 0.10 0.03 calc(h + 180));
+  }
+
+  .art-seed-theme[data-theme="dark"],
+  html.dark .art-seed-theme {
+    --art-light: oklch(from var(--art-seed, #DA684E) 0.92 0.015 h);
+    --art-1: oklch(from var(--art-seed, #DA684E) 0.70 calc(clamp(0.06, c, 0.17) * 0.78) calc(h + 32));
+    --art-2: oklch(from var(--art-seed, #DA684E) 0.72 clamp(0.06, c, 0.17) h);
+    --art-3: oklch(from var(--art-seed, #DA684E) 0.81 calc(clamp(0.06, c, 0.17) * 0.88) calc(h - 55));
+    --art-4: oklch(from var(--art-seed, #DA684E) 0.56 calc(clamp(0.06, c, 0.17) * 0.50) calc(h + 155));
+    --art-5: oklch(from var(--art-seed, #DA684E) 0.10 calc(clamp(0.06, c, 0.17) * 0.45) calc(h + 175));
+    --art-shade-ink: oklch(from var(--art-seed, #DA684E) 0.06 0.025 calc(h + 180));
+  }
+}

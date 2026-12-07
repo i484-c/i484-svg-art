@@ -9,6 +9,8 @@ import { PRESETS, getPreset } from '../skills/i484-svg-art/scripts/lib/presets.m
 import { lintSvg } from '../skills/i484-svg-art/scripts/lib/lint-core.mjs';
 import { cropSvg } from '../skills/i484-svg-art/scripts/crop-svg.mjs';
 import { parseViewBox, parseViewBoxArg, stripGrainFromSvg, updateRootSvgAttrs, writeDataUrlPng } from '../skills/i484-svg-art/scripts/lib/svg-utils.mjs';
+import { separateInks } from '../skills/i484-svg-art/scripts/separate-inks.mjs';
+import { applyAmbientState } from '../skills/i484-svg-art/assets/ambient-adapter.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const GALLERY_DIR = path.join(ROOT, 'gallery');
@@ -458,6 +460,67 @@ test('M1: derivePaletteFromSeed enforces lightness separation and --art-5 darkes
     ]);
     const seededSrc = fs.readFileSync(seededOut, 'utf8');
     assert.ok(seededSrc.includes('#141418'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('M4: separate-inks.mjs (--mode riso & cut) and ambient-adapter.mjs (hours x 4 weathers)', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-m4-');
+  try {
+    // 1. Risograph separation with crop marks & trapping on gallery/02-miyajima-torii.svg
+    const sample = fs.readFileSync(path.join(GALLERY_DIR, '02-miyajima-torii.svg'), 'utf8');
+    const risoDir = path.join(tmpDir, 'riso');
+    const risoManifest = separateInks(sample, {
+      outDir: risoDir,
+      sourceName: '02-miyajima-torii.svg',
+      mode: 'riso',
+      cropMarks: true,
+      trap: 0.5,
+    });
+    assert.equal(risoManifest.schemaVersion, 1);
+    assert.equal(risoManifest.mode, 'riso');
+    assert.ok(risoManifest.plates.length >= 3, 'Expected multiple separated ink plates');
+    for (const p of risoManifest.plates) {
+      const plateContent = fs.readFileSync(path.join(risoDir, p.file), 'utf8');
+      assert.ok(plateContent.includes('id="crop-marks"'));
+      assert.ok(plateContent.includes('stroke-width="0.5"'));
+    }
+
+    // 2. Cut separation by data-depth="0..4" on a new-art scaffold
+    const scaffoldPath = path.join(tmpDir, 'depth.svg');
+    execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/new-art.mjs'),
+      '--preset', '16:9', '--ns', 'cut1', '--out', scaffoldPath,
+    ]);
+    const cutDir = path.join(tmpDir, 'cut');
+    const cutManifest = separateInks(fs.readFileSync(scaffoldPath, 'utf8'), {
+      outDir: cutDir,
+      sourceName: 'depth.svg',
+      mode: 'cut',
+      strokeWidth: 0.5,
+    });
+    assert.equal(cutManifest.mode, 'cut');
+    assert.ok(cutManifest.layers.length >= 3, 'Expected depth-separated cut layers');
+    const layer3 = fs.readFileSync(path.join(cutDir, 'layer-3.svg'), 'utf8');
+    assert.ok(layer3.includes('fill="none" stroke="#000000" stroke-width="0.5"'));
+
+    // Invalid flag / mode exits non-zero
+    assert.throws(() => execFileSync(process.execPath, [
+      path.join(ROOT, 'skills/i484-svg-art/scripts/separate-inks.mjs'),
+      '--unknown-flag',
+    ], { stdio: 'pipe' }));
+
+    // 3. ambient-adapter.mjs: 5 hours x 4 weathers all return valid 6-digit HEX tokens
+    for (const hour of [0, 6, 12, 18, 23]) {
+      for (const weather of ['clear', 'cloudy', 'rain', 'snow']) {
+        const res = applyAmbientState(null, { hour, weather, progress: 0.5 });
+        assert.ok(['morning', 'day', 'dusk', 'night'].includes(res.mood));
+        for (const [k, v] of Object.entries(res.tokens)) {
+          assert.match(v, /^#[0-9A-F]{6}$/, `Invalid HEX for hour=${hour} weather=${weather} ${k}: ${v}`);
+        }
+      }
+    }
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

@@ -462,3 +462,32 @@ test('M2: <i484-art> Light DOM, sanitization, multi-instance ID isolation, resiz
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('M4: export-motion.mjs generates sequential PNG frames and --emit-remotion TSX', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-m4-motion-');
+  try {
+    const srcSvg = path.join(GALLERY_DIR, '01-colosseum.svg');
+    const outMp4 = path.join(tmpDir, 'timelapse.mp4');
+    const outTsx = path.join(tmpDir, 'ArtMotion.tsx');
+    execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'export-motion.mjs'),
+      '--in', srcSvg, '--out', outMp4, '--mode', 'timelapse', '--fps', '4', '--duration', '1', '--preset', '16:9', '--scale', '1', '--emit-remotion', outTsx,
+    ], { stdio: 'pipe' });
+
+    const framesDir = path.join(tmpDir, 'frames');
+    const frames = fs.readdirSync(framesDir).filter((f) => f.endsWith('.png')).sort();
+    assert.equal(frames.length, 4, `Expected 4 frames for 4fps x 1s, got ${frames.length}`);
+    assert.equal(fs.existsSync(outTsx), true);
+    const tsx = fs.readFileSync(outTsx, 'utf8');
+    assert.ok(tsx.includes('useCurrentFrame'));
+    assert.ok(tsx.includes('useVideoConfig'));
+
+    // Invalid flag exits non-zero
+    assert.throws(() => execFileSync(process.execPath, [
+      path.join(SCRIPTS_DIR, 'export-motion.mjs'),
+      '--bad-flag',
+    ], { stdio: 'pipe' }));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

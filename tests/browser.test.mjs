@@ -114,3 +114,56 @@ test('Phase 3: export-png.mjs exports OGP 1x (1200x630) and 2x (2400x1260) PNGs 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Phase 4: render-qa enforces negativeSpaceRatio and --safe-area gates, emits OKLab contrast warnings and all print PNGs', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-p4-qa-');
+  try {
+    // 1. Packed SVG (0% negative space) must fail render-qa
+    const packedSvg = path.join(tmpDir, 'packed.svg');
+    fs.writeFileSync(
+      packedSvg,
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" role="img" aria-label="packed">
+        <defs><style>@supports (color: color-mix(in oklch, red, black)) { .pk-root { --_art-1-shade: color-mix(in oklch, var(--art-1, #E99DB4), black 15%); } }</style></defs>
+        <g class="pk-root">
+          <rect width="1280" height="720" fill="var(--art-bg, #F2ECE6)"/>
+          <rect width="1280" height="720" fill="var(--art-1, #E99DB4)"/>
+          <rect x="0" y="0" width="600" height="720" fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))"/>
+        </g>
+      </svg>`,
+    );
+    let failedPacked = false;
+    try {
+      execFileSync(process.execPath, [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', path.join(tmpDir, 'out-packed'), '--single', packedSvg], { stdio: 'pipe' });
+    } catch {
+      failedPacked = true;
+    }
+    assert.equal(failedPacked, true, 'Packed SVG with <30% negative space must fail render-qa');
+
+    // 2. --safe-area left must PASS on 03-abstract-arch (left side open) and FAIL on right (sculpture on right)
+    const arch = path.join(GALLERY_DIR, '03-abstract-arch.svg');
+    const outArch = path.join(tmpDir, 'out-arch');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', outArch, '--single', '--safe-area', 'left', '--max-safe-area-ink', '0.25', arch],
+      { encoding: 'utf8', stdio: 'pipe' },
+    );
+    const report = JSON.parse(fs.readFileSync(path.join(outArch, 'qa-report.json'), 'utf8'));
+    assert.equal(report.allPassed, true);
+    assert.ok(report.contrastWarnings.some((w) => w.palette === 'deep-teal' && w.token === '--art-5'), 'Expected deep-teal --art-5 OKLab contrast warning');
+    assert.equal(fs.existsSync(path.join(outArch, '03-abstract-arch-print.png')), true);
+
+    let failedRightSafe = false;
+    try {
+      execFileSync(
+        process.execPath,
+        [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', path.join(tmpDir, 'out-arch-fail'), '--single', '--safe-area', 'right', '--max-safe-area-ink', '0.1', arch],
+        { stdio: 'pipe' },
+      );
+    } catch {
+      failedRightSafe = true;
+    }
+    assert.equal(failedRightSafe, true, '--safe-area right must fail when right side has heavy artwork');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -1,5 +1,32 @@
+import { PRESETS } from './presets.mjs';
+
 const GENERIC_IDS = new Set(['grain', 'mask', 'clip', 'shadow', 'grad', 'gradient', 'filter', 'water']);
 const GENERIC_ROOT_CLASSES = new Set(['art-root', 'svg-root', 'root']);
+const PRESET_VIEWBOXES = new Set(Object.values(PRESETS).map((p) => p.viewBox));
+
+export const ALLOWED_ELEMENTS = new Set([
+  'svg',
+  'defs',
+  'style',
+  'g',
+  'rect',
+  'polygon',
+  'path',
+  'circle',
+  'ellipse',
+  'line',
+  'use',
+  'clipPath',
+  'mask',
+  'linearGradient',
+  'radialGradient',
+  'stop',
+  'filter',
+  'feTurbulence',
+  'feColorMatrix',
+  'title',
+  'desc',
+]);
 
 function isLightHexColor(value) {
   const m = value.trim().match(/^#([0-9a-fA-F]{6})$/);
@@ -10,19 +37,26 @@ function isLightHexColor(value) {
   return r >= 0xd0 && g >= 0xd0 && b >= 0xd0;
 }
 
+function isAllowedStrokeValue(value) {
+  const s = value.trim();
+  return s === 'none' || s === 'transparent' || s.includes('--art-light') || s.includes('--art-bg') || isLightHexColor(s);
+}
+
 /**
- * Structural & craft lint for standalone editorial-geo SVG files.
+ * Structural, security, and craft lint for standalone editorial-geo SVG files.
  */
-export function lintSvg(svgSource, name = 'input.svg') {
+export function lintSvg(svgSource, name = 'input.svg', { allowCustomViewBox = false } = {}) {
   const issues = [];
   const warnings = [];
-  // Strip XML comments before regex-based structural checks
   const code = svgSource.replace(/<!--[\s\S]*?-->/g, '');
   const isTokenizedMaster = /var\(\s*--art-/.test(code);
 
-  // Tier 1: Hard structural & contract errors
-  if (!/<svg\b[^>]*\bviewBox="[^"]+"/.test(code)) {
+  // 1. Required root attributes
+  const vbMatch = code.match(/<svg\b[^>]*\bviewBox="([^"]+)"/);
+  if (!vbMatch) {
     issues.push('Missing viewBox attribute on <svg>');
+  } else if (!allowCustomViewBox && !PRESET_VIEWBOXES.has(vbMatch[1].trim())) {
+    warnings.push(`Non-preset viewBox="${vbMatch[1]}" (pass --custom to suppress if intentional)`);
   }
   if (!/<svg\b[^>]*\bxmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(code)) {
     issues.push('Missing xmlns="http://www.w3.org/2000/svg" on <svg>');
@@ -33,18 +67,68 @@ export function lintSvg(svgSource, name = 'input.svg') {
   if (!/<svg\b[^>]*\baria-label="[^"]+"/.test(code)) {
     warnings.push('Missing aria-label on <svg> for accessibility');
   }
+
+  // 2. Disallowed elements & element allowlist
   if (/<text[\s>]/.test(code)) {
     issues.push('Contains <text> element (font dependency risk in standalone SVG)');
   }
   if (/<script[\s>]/.test(code)) {
     issues.push('Contains <script> element (disallowed in static SVG art)');
   }
+  if (/<image[\s>]/.test(code)) {
+    issues.push('Contains <image> element (external/raster dependency disallowed)');
+  }
+  if (/<foreignObject[\s>]/.test(code)) {
+    issues.push('Contains <foreignObject> element (disallowed in standalone SVG)');
+  }
+  for (const m of code.matchAll(/<([a-zA-Z][a-zA-Z0-9:-]*)(?=[\s/>])/g)) {
+    const tag = m[1];
+    if (!ALLOWED_ELEMENTS.has(tag) && !['text', 'script', 'image', 'foreignObject'].includes(tag)) {
+      issues.push(`Disallowed SVG element <${tag}> (not in ALLOWED_ELEMENTS)`);
+    }
+  }
 
-  // Disallowed dark/arbitrary strokes and thick strokes (> 3px)
+  // 3. Security & self-containment checks (on* attributes, @import, external href)
+  for (const m of code.matchAll(/\s(on[a-zA-Z]+)\s*=/g)) {
+    issues.push(`Disallowed event handler attribute "${m[1]}"`);
+  }
+  if (/@import\b/i.test(code)) {
+    issues.push('Disallowed @import rule inside <style> (external dependency)');
+  }
+  for (const m of code.matchAll(/\b(?:xlink:)?href="([^"]+)"/g)) {
+    if (!m[1].startsWith('#')) {
+      issues.push(`Disallowed external href="${m[1]}" (only internal "#id" references are allowed)`);
+    }
+  }
+
+  // 4. Stroke checks: attribute, inline style="stroke:...", and <style> block
   for (const m of code.matchAll(/\bstroke="([^"]+)"/g)) {
-    const s = m[1];
-    if (s !== 'none' && !s.includes('--art-light') && !s.includes('--art-bg') && !isLightHexColor(s)) {
-      issues.push(`Disallowed stroke color "${s}" (use stroke-free filled shapes or fine --art-light structural lines)`);
+    if (!isAllowedStrokeValue(m[1])) {
+      issues.push(`Disallowed stroke color "${m[1]}" (use stroke-free filled shapes or fine --art-light structural lines)`);
+    }
+  }
+  for (const m of code.matchAll(/\bstyle="([^"]+)"/g)) {
+    for (const sm of m[1].matchAll(/(?:^|;)\s*stroke\s*:\s*([^;]+)/gi)) {
+      if (!isAllowedStrokeValue(sm[1])) {
+        issues.push(`Disallowed inline style stroke "${sm[1].trim()}"`);
+      }
+    }
+    for (const wm of m[1].matchAll(/(?:^|;)\s*stroke-width\s*:\s*([0-9.]+)/gi)) {
+      if (parseFloat(wm[1]) > 3) {
+        issues.push(`Disallowed inline style stroke-width "${wm[1]}" (> 3px)`);
+      }
+    }
+  }
+  for (const styleBlock of code.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const sm of styleBlock[1].matchAll(/(?:^|[;{\s])stroke\s*:\s*([^;}\n]+)/gi)) {
+      if (!isAllowedStrokeValue(sm[1])) {
+        issues.push(`Disallowed <style> stroke "${sm[1].trim()}"`);
+      }
+    }
+    for (const wm of styleBlock[1].matchAll(/(?:^|[;{\s])stroke-width\s*:\s*([0-9.]+)/gi)) {
+      if (parseFloat(wm[1]) > 3) {
+        issues.push(`Disallowed <style> stroke-width "${wm[1]}" (> 3px)`);
+      }
     }
   }
   for (const m of code.matchAll(/\bstroke-width="([^"]+)"/g)) {
@@ -54,13 +138,11 @@ export function lintSvg(svgSource, name = 'input.svg') {
     }
   }
 
-  // Tokenized master checks: every var(--art-*) must have fallback, no raw HEX fill outside <stop>, must use -shade
+  // 5. CSS variable & shade checks
   const bareVars = [...code.matchAll(/var\(\s*(--_?art-[a-z0-9-]+)\s*\)/g)].map((m) => m[1]);
   for (const v of bareVars) {
     issues.push(`CSS variable ${v} is missing a fallback HEX value`);
   }
-
-  // Nested shade var() inner fallback check + legacy shade syntax warning
   for (const m of code.matchAll(/var\(\s*(--art-[a-z0-9-]+-shade)\s*,\s*var\(\s*(--_art-[a-z0-9-]+-shade)\s*(?:,\s*([^)]*))?\)\s*\)/g)) {
     const innerFallback = (m[3] || '').trim();
     if (!/^#[0-9a-fA-F]{6}$/.test(innerFallback)) {
@@ -83,7 +165,7 @@ export function lintSvg(svgSource, name = 'input.svg') {
     }
   }
 
-  // Generic root class collision risk
+  // 6. Root class & inverted <use> mask checks
   for (const m of code.matchAll(/\bclass="([^"]+)"/g)) {
     for (const cls of m[1].split(/\s+/)) {
       if (GENERIC_ROOT_CLASSES.has(cls)) {
@@ -91,8 +173,6 @@ export function lintSvg(svgSource, name = 'input.svg') {
       }
     }
   }
-
-  // Inverted <use> with direct mask= attribute (mask coordinates invert and hide reflection)
   for (const m of code.matchAll(/<use\b[^>]*>/g)) {
     const tag = m[0];
     if (/\bmask="url\(#/.test(tag) && /scale\(\s*[^,)]+,\s*-/.test(tag)) {
@@ -100,7 +180,7 @@ export function lintSvg(svgSource, name = 'input.svg') {
     }
   }
 
-  // Duplicate IDs & generic un-namespaced IDs
+  // 7. ID uniqueness & internal reference integrity
   const allIds = [...code.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
   const seen = new Set();
   for (const id of allIds) {
@@ -112,8 +192,6 @@ export function lintSvg(svgSource, name = 'input.svg') {
       warnings.push(`Un-namespaced generic id="${id}" (prefix with artwork namespace to avoid inline collisions)`);
     }
   }
-
-  // Verify url(#id) and href="#id" targets exist
   for (const match of code.matchAll(/url\(#([^)]+)\)/g)) {
     if (!seen.has(match[1])) {
       issues.push(`Undefined url(#${match[1]}) reference`);
@@ -125,12 +203,12 @@ export function lintSvg(svgSource, name = 'input.svg') {
     }
   }
 
-  // Print safety check for feTurbulence paper grain
+  // 8. Print safety for feTurbulence paper grain
   if (code.includes('feTurbulence') && !code.includes('@media print')) {
     issues.push('Uses <feTurbulence> without @media print disable rule');
   }
 
-  // Tier 2: Craft & size warnings
+  // 9. Craft & size warnings
   const byteSize = Buffer.byteLength(svgSource, 'utf8');
   const shapeMatches = code.match(/<(rect|polygon|path|circle|ellipse|line|use)\b/g) || [];
   const elementCount = shapeMatches.length;

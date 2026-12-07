@@ -53,7 +53,7 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
 
 ### Step 3: マスター SVG の執筆
 [references/styles/editorial-geo.md](references/styles/editorial-geo.md) と [references/token-contract.md](references/token-contract.md) に従い、純粋な `.svg` を記述します：
-- `<rect>`, `<polygon>`, `<circle>`, 単純円弧・ベジェの `<path>`, `<clipPath>`, `<mask>`, `<use>` のみで構成する。
+- 許可要素：`svg`, `defs`, `style`, `g`, `rect`, `polygon`, `path`, `circle`, `ellipse`, `line`, `use`, `clipPath`, `mask`, `linearGradient`, `radialGradient`, `stop`, `filter`, `feTurbulence`, `feColorMatrix`, `title`, `desc` のみを使用する（`text`, `script`, `image`, `foreignObject`, `on*` 属性, `@import`, 外部 `href` は禁止）。
 - すべての `var(--art-*, #HEX)` にフォールバック HEX を埋め込み、ID には作品固有のプレフィックス（例：`sky-`, `arch-`）を付ける。
 - 紙グレイン（`<feTurbulence>`）は `.art-grain` クラスでオプトイン層にし、`@media print { .art-grain { display: none; } }` を必ず含める。
 

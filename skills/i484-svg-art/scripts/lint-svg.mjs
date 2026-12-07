@@ -5,10 +5,11 @@ import { lintSvg } from './lib/lint-core.mjs';
 
 const args = process.argv.slice(2);
 const jsonMode = args.includes('--json');
+const allowCustomViewBox = args.includes('--custom');
 const files = args.filter((a) => !a.startsWith('--'));
 
 if (files.length === 0) {
-  console.error('Usage: node scripts/lint-svg.mjs [--json] <file.svg...>');
+  console.error('Usage: node lint-svg.mjs [--json] [--custom] <file.svg...>');
   process.exit(2);
 }
 
@@ -18,7 +19,7 @@ let hasFailure = false;
 for (const file of files) {
   const abs = path.resolve(file);
   const src = fs.readFileSync(abs, 'utf8');
-  const res = lintSvg(src, path.basename(file));
+  const res = lintSvg(src, path.basename(file), { allowCustomViewBox });
   results.push(res);
   if (!res.pass) hasFailure = true;
 }

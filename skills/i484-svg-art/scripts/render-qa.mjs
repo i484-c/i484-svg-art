@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { PALETTES, PALETTE_KEYS, applyPalette } from './lib/palettes.mjs';
+import { PALETTES, PALETTE_KEYS, applyPalette, extractShadeRatios, hexToOklabL, resolveTokens } from './lib/palettes.mjs';
 import { lintSvg } from './lib/lint-core.mjs';
 import { loadPlaywright } from './lib/playwright-loader.mjs';
 
@@ -10,7 +10,13 @@ function parseArgs(argv) {
     outDir: '.qa-output',
     photo: null,
     single: false,
+    allowCustomViewBox: false,
     palettes: PALETTE_KEYS,
+    thumbPalettes: PALETTE_KEYS,
+    minNegativeSpace: 0.3,
+    safeArea: null,
+    maxSafeAreaInk: 0.15,
+    minContrastL: 0.1,
     files: [],
   };
   for (let i = 0; i < argv.length; i++) {
@@ -18,7 +24,15 @@ function parseArgs(argv) {
     if (a === '--out' || a === '-o') opts.outDir = argv[++i];
     else if (a === '--photo') opts.photo = argv[++i];
     else if (a === '--single') opts.single = true;
+    else if (a === '--custom') opts.allowCustomViewBox = true;
     else if (a === '--palettes') opts.palettes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
+    else if (a === '--thumb-palettes') {
+      const val = argv[++i];
+      opts.thumbPalettes = val === '2' ? ['warm-ivory', 'deep-teal'] : val === 'all' ? PALETTE_KEYS : val.split(',').map((s) => s.trim());
+    } else if (a === '--min-negative-space') opts.minNegativeSpace = Number(argv[++i]);
+    else if (a === '--safe-area') opts.safeArea = argv[++i];
+    else if (a === '--max-safe-area-ink') opts.maxSafeAreaInk = Number(argv[++i]);
+    else if (a === '--min-contrast-l') opts.minContrastL = Number(argv[++i]);
     else if (!a.startsWith('--')) opts.files.push(a);
   }
   return opts;
@@ -30,6 +44,22 @@ function parseViewBox(svgSource) {
   const width = parseFloat(m[3]) || 1280;
   const height = parseFloat(m[4]) || 720;
   return { width, height, ratio: width / height };
+}
+
+function resolveSafeAreaRect(spec, w, h) {
+  if (!spec) return null;
+  if (spec === 'left') return { x: 0, y: 0, w: Math.round(w * 0.4), h };
+  if (spec === 'right') return { x: Math.round(w * 0.6), y: 0, w: Math.round(w * 0.4), h };
+  if (spec === 'top') return { x: 0, y: 0, w, h: Math.round(h * 0.35) };
+  const parts = spec.split(',').map((n) => Number(n.trim()));
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
+    throw new Error(`Invalid --safe-area "${spec}". Use left|right|top or x,y,w,h (ratios 0..1 or pixels).`);
+  }
+  const [rx, ry, rw, rh] = parts;
+  const isNormalized = parts.every((n) => n >= 0 && n <= 1);
+  return isNormalized
+    ? { x: Math.round(rx * w), y: Math.round(ry * h), w: Math.round(rw * w), h: Math.round(rh * h) }
+    : { x: Math.round(rx), y: Math.round(ry), w: Math.round(rw), h: Math.round(rh) };
 }
 
 function escapeAttr(str) {
@@ -106,15 +136,16 @@ function buildSingleCompareHtml(svgSource, panelW, panelH, photoDataUrl = null) 
 </html>`;
 }
 
-function buildThumbGridHtml(entries) {
+function buildThumbGridHtml(entries, thumbPalettes) {
+  const cols = thumbPalettes.length;
+  const totalW = cols * 320 + (cols - 1) * 16;
   const rows = entries
     .map(({ svg, vb }) => {
       const h = Math.max(90, Math.round(320 / vb.ratio));
-      return `
-      <div class="row">
-        <div class="thumb" style="height:${h}px">${wrapSvgIframe(applyPalette(svg, 'warm-ivory', { bake: false }))}</div>
-        <div class="thumb" style="height:${h}px">${wrapSvgIframe(applyPalette(svg, 'deep-teal', { bake: false }))}</div>
-      </div>`;
+      const cells = thumbPalettes
+        .map((pk) => `<div class="thumb" style="height:${h}px">${wrapSvgIframe(applyPalette(svg, pk, { bake: false }))}</div>`)
+        .join('');
+      return `<div class="row">${cells}</div>`;
     })
     .join('\n');
 
@@ -125,8 +156,8 @@ function buildThumbGridHtml(entries) {
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { background: #f4f4f2; padding: 20px; }
-  .wrap { display: flex; flex-direction: column; gap: 16px; width: 656px; }
-  .row { display: grid; grid-template-columns: 320px 320px; gap: 16px; }
+  .wrap { display: flex; flex-direction: column; gap: 16px; width: ${totalW}px; }
+  .row { display: grid; grid-template-columns: repeat(${cols}, 320px); gap: 16px; }
   .thumb { width: 320px; border-radius: 6px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
 </style>
 </head>
@@ -134,9 +165,37 @@ function buildThumbGridHtml(entries) {
 </html>`;
 }
 
-async function computeCanvasMetrics(page, svgSource, vb) {
+function checkPaletteContrast(svgSource, name, palettes, minContrastL) {
+  const usedBaseTokens = new Set();
+  for (const m of svgSource.matchAll(/var\(\s*(--art-(?:light|[1-5]))(?:-shade)?\b/g)) {
+    usedBaseTokens.add(m[1]);
+  }
+  const ratios = extractShadeRatios(svgSource);
+  const warnings = [];
+  for (const pk of palettes) {
+    const tokens = resolveTokens(pk, ratios);
+    const bgL = hexToOklabL(tokens['--art-bg']);
+    for (const tok of usedBaseTokens) {
+      const tokL = hexToOklabL(tokens[tok]);
+      const deltaL = Math.abs(tokL - bgL);
+      if (deltaL < minContrastL) {
+        warnings.push({
+          name,
+          palette: pk,
+          token: tok,
+          deltaL: Number(deltaL.toFixed(3)),
+          threshold: minContrastL,
+        });
+      }
+    }
+  }
+  return warnings;
+}
+
+async function computeCanvasMetrics(page, svgSource, vb, safeAreaSpec) {
   const sampleW = 320;
   const sampleH = Math.max(60, Math.round(sampleW / vb.ratio));
+  const safeRect = resolveSafeAreaRect(safeAreaSpec, sampleW, sampleH);
   const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgSource)}`;
   const bgMatch = svgSource.match(/var\(\s*--art-bg\s*,\s*#([0-9a-fA-F]{6})\s*\)/);
   const targetBg = bgMatch
@@ -148,7 +207,7 @@ async function computeCanvasMetrics(page, svgSource, vb) {
     : null;
 
   return page.evaluate(
-    async ({ url, w, h, bg }) => {
+    async ({ url, w, h, bg, safe }) => {
       const img = new Image();
       img.src = url;
       await new Promise((resolve, reject) => {
@@ -168,6 +227,8 @@ async function computeCanvasMetrics(page, svgSource, vb) {
       let bgCount = 0;
       const quadInk = [0, 0, 0, 0];
       const quadTot = [0, 0, 0, 0];
+      let safeInk = 0;
+      let safeTot = 0;
       const halfW = w / 2;
       const halfH = h / 2;
 
@@ -182,15 +243,21 @@ async function computeCanvasMetrics(page, svgSource, vb) {
           quadTot[q]++;
           if (isBg) bgCount++;
           else quadInk[q]++;
+
+          if (safe && x >= safe.x && x < safe.x + safe.w && y >= safe.y && y < safe.y + safe.h) {
+            safeTot++;
+            if (!isBg) safeInk++;
+          }
         }
       }
       return {
         imgStandaloneOk: img.complete && img.naturalWidth > 0,
         negativeSpaceRatio: Number((bgCount / (w * h)).toFixed(3)),
         quadrantInkDensity: quadInk.map((c, idx) => Number((c / quadTot[idx]).toFixed(3))),
+        safeAreaInkDensity: safe && safeTot > 0 ? Number((safeInk / safeTot).toFixed(3)) : null,
       };
     },
-    { url: dataUrl, w: sampleW, h: sampleH, bg: targetBg },
+    { url: dataUrl, w: sampleW, h: sampleH, bg: targetBg, safe: safeRect },
   );
 }
 
@@ -201,12 +268,18 @@ async function verifyParentThemeReactivity(page, svgSource) {
     .map(([k, v]) => `${k}: ${v};`)
     .join(' ');
 
+  // Compare rendered shade RGB before vs after parent base override
+  await page.setContent(`<!doctype html><html><body style="margin:0"><div class="host">${svgSource}</div></body></html>`, { waitUntil: 'load' });
+  const defaultShade = await page.evaluate(() => {
+    const el = document.querySelector('svg g[class$="-root"] [fill*="-shade"]');
+    return el ? getComputedStyle(el).fill : null;
+  });
+
   await page.setContent(
     `<!doctype html><html><body style="margin:0"><div class="host" style="${cssVars}">${svgSource}</div></body></html>`,
     { waitUntil: 'load' },
   );
-
-  return page.evaluate(() => {
+  const overridden = await page.evaluate(() => {
     const svg = document.querySelector('svg');
     const bgRect = svg?.querySelector('[fill*="--art-bg"]');
     const shadeEl = svg?.querySelector('g[class$="-root"] [fill*="-shade"]');
@@ -216,12 +289,18 @@ async function verifyParentThemeReactivity(page, svgSource) {
       bgMatchesDeepTeal: bgRect ? getComputedStyle(bgRect).fill === 'rgb(58, 130, 119)' : false,
     };
   });
+
+  const hasShadeElements = overridden.shadeFill !== null;
+  const shadeTracksHost = !hasShadeElements || (overridden.shadeFill !== defaultShade && overridden.shadeFill.startsWith('oklch('));
+  return { ...overridden, shadeTracksHost };
 }
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.files.length === 0) {
-    console.error('Usage: node scripts/render-qa.mjs [--out <dir>] [--photo <ref.jpg>] [--single] [--palettes p1,p2,p3,p4] <file.svg...>');
+    console.error(
+      'Usage: node render-qa.mjs [--out <dir>] [--photo <ref.jpg>] [--single] [--custom] [--palettes p1,p2,p3,p4] [--thumb-palettes all|2] [--min-negative-space 0.3] [--safe-area left|right|top|x,y,w,h] [--max-safe-area-ink 0.15] [--min-contrast-l 0.1] <file.svg...>',
+    );
     process.exit(2);
   }
 
@@ -239,7 +318,13 @@ async function main() {
     const abs = path.resolve(file);
     const svg = fs.readFileSync(abs, 'utf8');
     const name = path.basename(file, '.svg');
-    return { name, file: abs, svg, vb: parseViewBox(svg), lint: lintSvg(svg, path.basename(file)) };
+    return {
+      name,
+      file: abs,
+      svg,
+      vb: parseViewBox(svg),
+      lint: lintSvg(svg, path.basename(file), { allowCustomViewBox: opts.allowCustomViewBox }),
+    };
   });
 
   const chromium = loadPlaywright();
@@ -247,11 +332,12 @@ async function main() {
   const printChecks = [];
   const metrics = [];
   const themeChecks = [];
+  const contrastWarnings = [];
 
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 920 }, deviceScaleFactor: 1 });
 
-    // 1. Isolated iframe comparison sheets (dynamic aspect ratio from viewBox)
+    // 1. Isolated iframe comparison sheets
     for (const entry of entries) {
       const panelW = opts.single && !photoDataUrl ? Math.min(1280, Math.round(entry.vb.width)) : 782;
       const panelH = Math.max(160, Math.round(panelW / entry.vb.ratio));
@@ -270,24 +356,29 @@ async function main() {
       }
     }
 
-    // 2. 320px thumbnail grid (dynamic height per SVG, iframe-isolated)
-    await page.setViewportSize({ width: 700, height: 600 });
-    await page.setContent(buildThumbGridHtml(entries), { waitUntil: 'load' });
+    // 2. 320px thumbnail grid (all 4 palettes by default)
+    const thumbW = opts.thumbPalettes.length * 320 + (opts.thumbPalettes.length - 1) * 16 + 40;
+    await page.setViewportSize({ width: thumbW, height: 600 });
+    await page.setContent(buildThumbGridHtml(entries, opts.thumbPalettes), { waitUntil: 'load' });
     await page.screenshot({ path: path.join(outDir, 'thumbnails-check.png'), fullPage: true });
 
-    // 3. Quantitative metrics + standalone <img> check + parent CSS variable reactivity check
+    // 3. Quantitative metrics, safe-area gate, standalone <img>, parent theme reactivity, OKLab contrast
     await page.setViewportSize({ width: 1280, height: 720 });
     for (const entry of entries) {
-      const m = await computeCanvasMetrics(page, entry.svg, entry.vb);
-      metrics.push({ name: entry.name, ...m });
+      const m = await computeCanvasMetrics(page, entry.svg, entry.vb, opts.safeArea);
+      const negativeSpacePass = m.negativeSpaceRatio >= opts.minNegativeSpace;
+      const safeAreaPass = m.safeAreaInkDensity === null || m.safeAreaInkDensity <= opts.maxSafeAreaInk;
+      metrics.push({ name: entry.name, ...m, negativeSpacePass, safeAreaPass });
+
       const tc = await verifyParentThemeReactivity(page, entry.svg);
       themeChecks.push({ name: entry.name, ...tc });
+
+      contrastWarnings.push(...checkPaletteContrast(entry.svg, entry.name, opts.palettes, opts.minContrastL));
     }
 
-    // 4. @media print check across ALL input files
+    // 4. @media print check & print screenshot for ALL input files
     await page.emulateMedia({ media: 'print' });
-    for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i];
+    for (const entry of entries) {
       const pw = Math.round(entry.vb.width);
       const ph = Math.round(entry.vb.height);
       await page.setViewportSize({ width: pw, height: ph });
@@ -300,23 +391,28 @@ async function main() {
         return el ? getComputedStyle(el).display : 'none';
       });
       printChecks.push({ name: entry.name, grainDisplay });
-      if (i === 0) {
-        await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph } });
-      }
+      await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph } });
     }
   } finally {
     await browser.close();
   }
 
   const report = {
+    thresholds: {
+      minNegativeSpace: opts.minNegativeSpace,
+      safeArea: opts.safeArea,
+      maxSafeAreaInk: opts.maxSafeAreaInk,
+      minContrastL: opts.minContrastL,
+    },
     lint: entries.map((e) => e.lint),
     metrics,
     themeChecks,
+    contrastWarnings,
     printChecks,
     allPassed:
       entries.every((e) => e.lint.pass) &&
-      metrics.every((m) => m.imgStandaloneOk) &&
-      themeChecks.every((t) => t.bgMatchesDeepTeal) &&
+      metrics.every((m) => m.imgStandaloneOk && m.negativeSpacePass && m.safeAreaPass) &&
+      themeChecks.every((t) => t.bgMatchesDeepTeal && t.shadeTracksHost) &&
       printChecks.every((p) => p.grainDisplay === 'none'),
   };
   fs.writeFileSync(path.join(outDir, 'qa-report.json'), JSON.stringify(report, null, 2));

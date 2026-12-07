@@ -137,6 +137,26 @@ test('nested -shade fallback and per-artwork shade ratio extraction work with ap
   assert.ok(legacyRes.warnings.some((w) => w.includes('Legacy -shade')));
 });
 
+test('Phase 4: lintSvg catches style stroke, security/external refs, disallowed elements, and non-preset viewBox', () => {
+  const base = (inner, vb = '0 0 1280 720') =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" role="img" aria-label="test"><g class="x-root"><rect fill="var(--art-1, #E99DB4)"/><rect fill="var(--art-1-shade, var(--_art-1-shade, #C17F93))"/>${inner}</g></svg>`;
+
+  assert.equal(lintSvg(base('<rect style="stroke:#000;fill:var(--art-1,#E99DB4)"/>')).pass, false);
+  assert.equal(lintSvg(base('<style>.bad { stroke: #111; }</style>')).pass, false);
+  assert.equal(lintSvg(base('<use href="https://example.com/a.svg#x"/>')).pass, false);
+  assert.equal(lintSvg(base('<image href="a.png" width="10" height="10"/>')).pass, false);
+  assert.equal(lintSvg(base('<foreignObject width="10" height="10"/>')).pass, false);
+  assert.equal(lintSvg(base('<rect onclick="alert(1)" fill="var(--art-1,#E99DB4)"/>')).pass, false);
+  assert.equal(lintSvg(base('<style>@import url("https://example.com/x.css");</style>')).pass, false);
+  assert.equal(lintSvg(base('<animate attributeName="x"/>')).pass, false);
+
+  const customVb = lintSvg(base('', '0 0 500 500'), 'custom.svg');
+  assert.equal(customVb.pass, true);
+  assert.ok(customVb.warnings.some((w) => w.includes('Non-preset viewBox')));
+  const customVbAllowed = lintSvg(base('', '0 0 500 500'), 'custom.svg', { allowCustomViewBox: true });
+  assert.equal(customVbAllowed.warnings.some((w) => w.includes('Non-preset viewBox')), false);
+});
+
 test('presets return expected dimensions', () => {
   assert.equal(Object.keys(PRESETS).length, 4);
   assert.equal(getPreset('16:9').viewBox, '0 0 1280 720');

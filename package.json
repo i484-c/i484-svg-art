@@ -7,7 +7,8 @@
   "scripts": {
     "lint:gallery": "node skills/i484-svg-art/scripts/lint-svg.mjs gallery/*.svg",
     "qa:gallery": "node skills/i484-svg-art/scripts/render-qa.mjs --out .qa-output/gallery gallery/*.svg",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/smoke.test.mjs",
+    "test:browser": "node --test tests/browser.test.mjs"
   },
   "devDependencies": {
     "playwright-chromium": "^1.52.0"

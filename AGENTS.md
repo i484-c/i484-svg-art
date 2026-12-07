@@ -4,7 +4,7 @@
 
 ## 設計方針
 
-- **ポータブル＆単独完結**：出力 `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、`<img>`・OGP・PDF・デザインツールでもフォールバック HEX で完結し、インライン `<svg>` では CSS 変数（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）で親テーマに追従します。
+- **ポータブル＆単独完結**：出力 `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、`<img>` や PDF でもフォールバック HEX で完結し、インライン `<svg>` では CSS 変数（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）で親テーマに追従します（デザインツールには焼き込み版、OGP には `export-png.mjs` を使用します）。
 - **ハイブリッド品質保証**：LLM による幾何プリミティブ構成に加え、構造リント（`lint-svg.mjs`）・パレット Bake／ID 名前空間化（`bake-svg.mjs`）・Playwright（Chromium）実ブラウザ視覚 QA（`render-qa.mjs`）を標準ワークフローとします。
 - **複数スタイル拡張可能**：`skills/i484-svg-art/references/styles/` でスタイルを分離し、v1 は `editorial-geo` に特化しています。
 

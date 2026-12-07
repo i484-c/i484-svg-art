@@ -7,7 +7,7 @@ description: Generate editorial-quality, stroke-free geometric SVG art (mid-cent
 
 輪郭線に頼らない面構成と 2〜3 トーンの陰影、限定 5〜6 色の調和パレットで、**AI-slop を排したエディトリアル品質の純 SVG アート** を安定出力するためのスキルです。
 
-出力される `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、単独（`<img>` / OGP / PDF / デザインツール）でもインライン `<svg>`（親の CSS 変数に追従）でも破綻なく動作します。
+出力される `.svg` は呼び出し先プロジェクトにランタイム依存を持ち込まず、単独（`<img>` / PDF）でもインライン `<svg>`（親の CSS 変数に追従）でも破綻なく動作します。デザインツール向けには焼き込み版（`--bake`）、SNS の OGP（`og:image`）向けには PNG 書き出し（`export-png.mjs`）を使います。
 
 ---
 
@@ -83,10 +83,17 @@ node <skill-dir>/scripts/render-qa.mjs --out .qa-output --photo path/to/ref.jpg 
 
 ### Step 5: 配布形態に応じた書き出し（必要時）
 - **インライン `<svg>` / モダン Web**：マスター SVG をそのまま使用（親の `--art-*` 変数に追従、`<img>` でもフォールバック色で完結）
-- **特定パレットの焼き込み / デザインツール・印刷配布 / ID 衝突回避**：
+- **デザインツール配布・印刷用（完全 HEX 焼き込み / ID 衝突回避 / グレイン除去）**：
 
 ```bash
 node <skill-dir>/scripts/bake-svg.mjs --in art.svg --out art.baked.svg --palette deep-teal --bake --ns hero --strip-grain
+```
+
+- **OGP（`og:image`）や SNS 配布用の PNG 書き出し**（主要 SNS は SVG を受け付けないため PNG を書き出します）：
+
+```bash
+node <skill-dir>/scripts/export-png.mjs --in art.svg --out ogp.png --preset ogp --palette warm-ivory --scale 2
+# グレインを省く場合: --no-grain
 ```
 
 ---

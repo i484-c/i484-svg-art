@@ -6,7 +6,7 @@
 
 ## 主な特徴
 
-- **単独完結 × テーマ追従の両立**：すべての色にフォールバック HEX を埋め込んだ汎用 CSS 変数（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）を採用。`<img>`・OGP・PDF・デザインツールでも崩れず、インライン `<svg>` では親ページの配色テーマに自動追従します。
+- **単独完結 × テーマ追従の両立**：すべての色にフォールバック HEX を埋め込んだ汎用 CSS 変数（`--art-bg`, `--art-light`, `--art-1`〜`--art-5`）を採用。`<img>` や PDF でも崩れず、インライン `<svg>` では親ページの配色テーマに自動追従します（デザインツールには焼き込み版 `--bake`、OGP には PNG 書き出しを使用します）。
 - **印刷安全な紙グレイン**：`<feTurbulence>` による微細な紙の質感は `.art-grain`＋`@media print { .art-grain { display: none; } }` で印刷・PDF 時のラスタライズ崩れを防ぎます。
 - **構造リント＆Playwright 視覚 QA**：`lint-svg.mjs` で構造・フォールバック・ID 整合を自動チェックし、`render-qa.mjs` で 4 パレット比較・320px サムネ・印刷メディアの PNG を出力して目視検品できます。
 - **Reference-to-SVG（引き算再構成）対応**：参照写真からそのままトレースせず、象徴要素へ大胆に引き算して 30% 以上の余白と強いシルエットを再設計するワークフローをガイド化しています。
@@ -35,6 +35,9 @@ node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg
 
 # 外部配布・印刷用に完全 HEX 焼き込み＆グレイン除去
 node skills/i484-svg-art/scripts/bake-svg.mjs --in gallery/01-skyline-bridge.svg --out dist/hero.print.svg --palette warm-ivory --bake --strip-grain
+
+# OGP 用 PNG 書き出し（1200x630 / 2x = 2400x1260px）
+node skills/i484-svg-art/scripts/export-png.mjs --in gallery/01-skyline-bridge.svg --out dist/ogp.png --preset ogp --palette warm-ivory --scale 2
 ```
 
 ## ギャラリー作例（`gallery/`）

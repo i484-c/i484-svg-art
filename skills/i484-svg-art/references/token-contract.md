@@ -1,6 +1,6 @@
 # Token Contract & Compatibility Specification
 
-`i484-svg-art` が生成する SVG は、**単独完結（`<img>`・OGP・PDF・Figma/Illustrator）** と **テーマ追従（インライン `<svg>`）** を 1 ファイルで両立します。
+`i484-svg-art` が生成する SVG は、**単独完結（`<img>`・PDF）** と **テーマ追従（インライン `<svg>`）** を 1 ファイルで両立します。デザインツール（Figma / Illustrator）へ渡す場合は `bake-svg.mjs --bake` で焼き込み版を、SNS の OGP（`og:image`）へ渡す場合は `export-png.mjs` で PNG を書き出します。
 
 ---
 

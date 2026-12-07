@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { PALETTE_KEYS, extractShadeRatios, resolveTokens } from '../skills/i484-svg-art/scripts/lib/palettes.mjs';
+import { loadPlaywright } from '../skills/i484-svg-art/scripts/lib/playwright-loader.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const GALLERY_DIR = path.join(ROOT, 'gallery');
+const SCRIPTS_DIR = path.join(ROOT, 'skills/i484-svg-art/scripts');
+
+function hexToRgb(hex) {
+  const c = hex.replace('#', '');
+  return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+}
+
+function readPngDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  // PNG signature (8 bytes) + IHDR length (4) + "IHDR" (4) -> width at 16, height at 20
+  assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', 'Valid PNG signature');
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+test('Phase 2: host explicit -shade override, base-only auto-tracking, and 144 baked-vs-browser OKLCH pairs within ±1/255', async () => {
+  const chromium = loadPlaywright();
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    const sky = fs.readFileSync(path.join(GALLERY_DIR, '01-skyline-bridge.svg'), 'utf8');
+
+    // 1. Explicit host -shade wins
+    await page.setContent(`<div id="a" style="--art-5-shade:#FF0000">${sky}</div>`);
+    const explicitRgb = await page.evaluate(() => {
+      const el = document.querySelector('#a g.sky-root [fill*="--art-5-shade"]');
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).fill;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    });
+    assert.deepEqual(explicitRgb, [255, 0, 0]);
+
+    // 2. Base-only override auto-tracks --_art-5-shade
+    await page.setContent(`<div id="b" style="--art-5:#2B685E">${sky}</div>`);
+    const autoRgb = await page.evaluate(() => {
+      const el = document.querySelector('#b g.sky-root [fill*="--art-5-shade"]');
+      const c = document.createElement('canvas');
+      c.width = c.height = 1;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = getComputedStyle(el).fill;
+      ctx.fillRect(0, 0, 1, 1);
+      return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+    });
+    const expectedAuto = hexToRgb(resolveTokens({ '--art-5': '#2B685E' }, extractShadeRatios(sky))['--art-5-shade']);
+    for (let i = 0; i < 3; i++) {
+      assert.ok(Math.abs(autoRgb[i] - expectedAuto[i]) <= 1, `auto shade diff > 1: ${autoRgb} vs ${expectedAuto}`);
+    }
+
+    // 3. All 6 gallery SVGs x 4 palettes x 6 shade tokens match browser color-mix within ±1/255
+    const files = fs.readdirSync(GALLERY_DIR).filter((f) => f.endsWith('.svg')).sort();
+    for (const f of files) {
+      const src = fs.readFileSync(path.join(GALLERY_DIR, f), 'utf8');
+      const ratios = extractShadeRatios(src);
+      for (const pk of PALETTE_KEYS) {
+        const tokens = resolveTokens(pk, ratios);
+        for (const baseKey of ['--art-light', '--art-1', '--art-2', '--art-3', '--art-4', '--art-5']) {
+          const shadeKey = `${baseKey}-shade`;
+          const pct = Math.round(ratios[baseKey] * 100);
+          const br = await page.evaluate((col) => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 1;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = col;
+            ctx.fillRect(0, 0, 1, 1);
+            return [...ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)];
+          }, `color-mix(in oklch, ${tokens[baseKey]}, black ${pct}%)`);
+          const bk = hexToRgb(tokens[shadeKey]);
+          for (let ch = 0; ch < 3; ch++) {
+            assert.ok(Math.abs(br[ch] - bk[ch]) <= 1, `${f} ${pk} ${shadeKey}: browser ${br} vs baked ${bk}`);
+          }
+        }
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Phase 3: export-png.mjs exports OGP 1x (1200x630) and 2x (2400x1260) PNGs and warns on viewBox mismatch', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-export-png-');
+  try {
+    const src = path.join(GALLERY_DIR, '01-skyline-bridge.svg');
+    const out1x = path.join(tmpDir, 'ogp-1x.png');
+    const out2x = path.join(tmpDir, 'ogp-2x.png');
+
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'export-png.mjs'), '--in', src, '--out', out1x, '--preset', 'ogp', '--palette', 'warm-ivory', '--scale', '1'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    assert.deepEqual(readPngDimensions(out1x), { width: 1200, height: 630 });
+
+    const proc2x = execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'export-png.mjs'), '--in', src, '--out', out2x, '--preset', 'ogp', '--palette', 'deep-teal', '--scale', '2', '--no-grain'],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+    assert.match(proc2x, /2400x1260px/);
+    assert.deepEqual(readPngDimensions(out2x), { width: 2400, height: 1260 });
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

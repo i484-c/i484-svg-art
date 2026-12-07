@@ -493,8 +493,34 @@ async function main() {
           return { L, a, b, C, hue, hex: st.hex };
         });
 
+        // --art-bg: sample from the whole upper sky band (top 35% pixels close to top-edge hue)
+        // so polarized daytime skies don't collapse to dark zenith navy
         const bgIdx = edges.top.dominantCluster;
-        const bgLab = clusterLab[bgIdx];
+        const bgLabTop = clusterLab[bgIdx];
+        let skyL = 0;
+        let skyA = 0;
+        let skyB = 0;
+        let skyN = 0;
+        const skyBandH = Math.max(4, Math.floor(ah * 0.42));
+        for (let y = 0; y < skyBandH; y++) {
+          for (let x = 0; x < aw; x++) {
+            const idx = y * aw + x;
+            const c = clusterLab[remap[assign[idx]]];
+            // Include pixels in the same hue family (or brighter sky gradient) as the top edge
+            const sameCool = bgLabTop.b <= 0.02 && c.b <= 0.04;
+            const nearTop = Math.hypot(c.a - bgLabTop.a, c.b - bgLabTop.b) < 0.09;
+            if (c.L >= bgLabTop.L - 0.05 && (sameCool || nearTop)) {
+              skyL += labs[idx * 3];
+              skyA += labs[idx * 3 + 1];
+              skyB += labs[idx * 3 + 2];
+              skyN++;
+            }
+          }
+        }
+        const bgLab =
+          skyN > 0
+            ? { L: skyL / skyN, a: skyA / skyN, b: skyB / skyN }
+            : bgLabTop;
         const bgHex = tame(bgLab.L, bgLab.a, bgLab.b, 0.11, 0.18, 0.95);
 
         // --art-light: luminous off-white harmonized with photo sky

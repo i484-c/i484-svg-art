@@ -167,3 +167,21 @@ test('Phase 4: render-qa enforces negativeSpaceRatio and --safe-area gates, emit
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('Phase 5: render-qa --context emits real-world hero/OGP/slide context preview PNG', () => {
+  const tmpDir = fs.mkdtempSync('/tmp/i484-p5-ctx-');
+  try {
+    const src = path.join(GALLERY_DIR, '03-abstract-arch.svg');
+    execFileSync(
+      process.execPath,
+      [path.join(SCRIPTS_DIR, 'render-qa.mjs'), '--out', tmpDir, '--single', '--context', src],
+      { stdio: 'pipe' },
+    );
+    const ctxPng = path.join(tmpDir, '03-abstract-arch-context.png');
+    assert.equal(fs.existsSync(ctxPng), true);
+    const dims = readPngDimensions(ctxPng);
+    assert.ok(dims.width >= 1500 && dims.height >= 900);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

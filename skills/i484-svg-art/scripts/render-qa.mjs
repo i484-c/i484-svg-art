@@ -10,6 +10,7 @@ function parseArgs(argv) {
     outDir: '.qa-output',
     photo: null,
     single: false,
+    context: false,
     allowCustomViewBox: false,
     palettes: PALETTE_KEYS,
     thumbPalettes: PALETTE_KEYS,
@@ -24,6 +25,7 @@ function parseArgs(argv) {
     if (a === '--out' || a === '-o') opts.outDir = argv[++i];
     else if (a === '--photo') opts.photo = argv[++i];
     else if (a === '--single') opts.single = true;
+    else if (a === '--context') opts.context = true;
     else if (a === '--custom') opts.allowCustomViewBox = true;
     else if (a === '--palettes') opts.palettes = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
     else if (a === '--thumb-palettes') {
@@ -66,9 +68,86 @@ function escapeAttr(str) {
   return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 }
 
-function wrapSvgIframe(svgSource) {
-  const doc = `<!doctype html><html><body style="margin:0;overflow:hidden;background:transparent">${svgSource.replace(/<svg\b/, '<svg style="display:block;width:100%;height:100%"')}</body></html>`;
+function wrapSvgIframe(svgSource, { slice = false } = {}) {
+  const extra = slice ? ' preserveAspectRatio="xMidYMid slice"' : '';
+  const doc = `<!doctype html><html style="height:100%"><body style="margin:0;height:100%;overflow:hidden;background:transparent">${svgSource.replace(/<svg\b/, `<svg${extra} style="display:block;width:100%;height:100%"`)}</body></html>`;
   return `<iframe sandbox="allow-same-origin" srcdoc="${escapeAttr(doc)}" style="border:0;display:block;width:100%;height:100%"></iframe>`;
+}
+
+function buildContextPreviewHtml(svgSource, name) {
+  return `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f2f1ed; padding: 24px; font-family: system-ui, -apple-system, sans-serif; color: #1f1f1d; width: 1520px; }
+  h1 { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .section-label { font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; }
+  .top-row { display: grid; grid-template-columns: 720px 210px 510px; gap: 20px; margin-bottom: 24px; align-items: start; }
+  .bottom-row { display: grid; grid-template-columns: 720px 720px; gap: 20px; align-items: start; }
+  .card { background: #fff; padding: 12px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); }
+  .frame { position: relative; overflow: hidden; border-radius: 6px; background: #ddd; }
+  /* 1440x900 desktop hero scaled 0.48x -> 691x432 */
+  .hero-desktop { width: 691px; height: 432px; }
+  .hero-desktop .inner { width: 1440px; height: 900px; transform: scale(0.48); transform-origin: 0 0; }
+  /* 390x844 mobile hero scaled 0.48x -> 187x405 */
+  .hero-mobile { width: 187px; height: 405px; }
+  .hero-mobile .inner { width: 390px; height: 844px; transform: scale(0.48); transform-origin: 0 0; }
+  /* OGP 500px preview (500x262) */
+  .ogp-small { width: 486px; height: 255px; }
+  /* OGP full aspect (1200x630 scaled 0.58x -> 696x365) */
+  .ogp-full { width: 696px; height: 365px; }
+  .ogp-full .inner { width: 1200px; height: 630px; transform: scale(0.58); transform-origin: 0 0; }
+  /* Slide 16:9 with dummy title overlay (1280x720 scaled 0.54x -> 691x389) */
+  .slide-frame { width: 691px; height: 389px; }
+  .slide-frame .inner { width: 1280px; height: 720px; transform: scale(0.54); transform-origin: 0 0; position: relative; }
+  .dummy-title-box {
+    position: absolute; left: 68px; top: 56px; width: 520px;
+    pointer-events: none;
+  }
+  .dummy-kicker { width: 140px; height: 14px; border-radius: 4px; background: rgba(20, 20, 20, 0.45); margin-bottom: 14px; }
+  .dummy-h1 { width: 480px; height: 44px; border-radius: 6px; background: rgba(20, 20, 20, 0.72); margin-bottom: 12px; }
+  .dummy-sub { width: 340px; height: 22px; border-radius: 4px; background: rgba(20, 20, 20, 0.42); }
+</style>
+</head>
+<body>
+  <h1>Context Preview: ${name}</h1>
+  <div class="top-row">
+    <div class="card">
+      <div class="section-label">Web Hero — Desktop (1440×900, xMidYMid slice)</div>
+      <div class="frame hero-desktop"><div class="inner">${wrapSvgIframe(svgSource, { slice: true })}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-label">Web Hero — Mobile (390×844)</div>
+      <div class="frame hero-mobile"><div class="inner">${wrapSvgIframe(svgSource, { slice: true })}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-label">OGP Card — Small (~500px wide)</div>
+      <div class="frame ogp-small">${wrapSvgIframe(svgSource, { slice: true })}</div>
+    </div>
+  </div>
+  <div class="bottom-row">
+    <div class="card">
+      <div class="section-label">OGP Card — Full Ratio (1200×630)</div>
+      <div class="frame ogp-full"><div class="inner">${wrapSvgIframe(svgSource, { slice: true })}</div></div>
+    </div>
+    <div class="card">
+      <div class="section-label">Slide Frame — 16:9 (1280×720 + dummy title overlay)</div>
+      <div class="frame slide-frame">
+        <div class="inner">
+          ${wrapSvgIframe(svgSource)}
+          <div class="dummy-title-box">
+            <div class="dummy-kicker"></div>
+            <div class="dummy-h1"></div>
+            <div class="dummy-sub"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
 }
 
 function buildFourPanelHtml(svgSource, palettes, panelW, panelH, photoDataUrl = null) {
@@ -392,6 +471,16 @@ async function main() {
       });
       printChecks.push({ name: entry.name, grainDisplay });
       await page.screenshot({ path: path.join(outDir, `${entry.name}-print.png`), clip: { x: 0, y: 0, width: pw, height: ph } });
+    }
+
+    // 5. Real-world context preview (--context): desktop/mobile hero, OGP full/small, 16:9 slide overlay
+    if (opts.context) {
+      await page.emulateMedia({ media: 'screen' });
+      await page.setViewportSize({ width: 1520, height: 980 });
+      for (const entry of entries) {
+        await page.setContent(buildContextPreviewHtml(entry.svg, entry.name), { waitUntil: 'load' });
+        await page.screenshot({ path: path.join(outDir, `${entry.name}-context.png`), fullPage: true });
+      }
     }
   } finally {
     await browser.close();
